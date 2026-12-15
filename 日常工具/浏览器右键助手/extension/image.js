@@ -7,7 +7,13 @@ function original(src){
  u.pathname=path;
  return u.href;
 }
-let hits=[];
+let hits=[],active=true;
+chrome.storage.onChanged.addListener((changes,area)=>{
+ if(area==='local'&&changes.sites){
+  active=enabled(changes.sites.newValue||defaults(),location.href);
+  if(!active)hits=[];
+ }
+});
 function absolute(s){
  if(!s||!s.trim())return "";
  try{const u=new URL(s,document.baseURI);return /^https?:$/.test(u.protocol)?u.href:""}catch{return ""}
@@ -32,6 +38,7 @@ function collect(x,y){
 }
 let lastLink;
 function updateMenu(e,force=false){
+ if(!active)return;
  const anchor=e.composedPath().find(n=>n instanceof HTMLAnchorElement);
  const link=anchor?.href||"";
  const key=location.href+"|"+link;
@@ -43,6 +50,7 @@ window.addEventListener("pointerover",e=>updateMenu(e),true);
 window.addEventListener("pointerdown",e=>{if(e.button===2)updateMenu(e,true)},true);
 window.addEventListener("focusin",e=>updateMenu(e),true);
 window.addEventListener("contextmenu",e=>{
+ if(!active)return;
  updateMenu(e,true);
  hits=collect(e.clientX,e.clientY);
  if(e.shiftKey)e.stopImmediatePropagation();
@@ -62,6 +70,7 @@ function note(msg,url){
  else setTimeout(()=>d.close(),2500);
 }
 chrome.runtime.onMessage.addListener(({action,src,error},sender,reply)=>{
+ if(!active)return;
  reply(handle(action,src,error));
 });
 function copyText(url,success){
