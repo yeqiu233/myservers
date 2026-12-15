@@ -30,7 +30,20 @@ function collect(x,y){
  }
  return list;
 }
+let lastLink;
+function updateMenu(e,force=false){
+ const anchor=e.composedPath().find(n=>n instanceof HTMLAnchorElement);
+ const link=anchor?.href||"";
+ const key=location.href+"|"+link;
+ if(!force&&lastLink===key)return;
+ lastLink=key;
+ try{chrome.runtime.sendMessage({type:"productMenu",link}).catch(()=>{});}catch{}
+}
+window.addEventListener("pointerover",e=>updateMenu(e),true);
+window.addEventListener("pointerdown",e=>{if(e.button===2)updateMenu(e,true)},true);
+window.addEventListener("focusin",e=>updateMenu(e),true);
 window.addEventListener("contextmenu",e=>{
+ updateMenu(e,true);
  hits=collect(e.clientX,e.clientY);
  if(e.shiftKey)e.stopImmediatePropagation();
 },true);
@@ -51,16 +64,20 @@ function note(msg,url){
 chrome.runtime.onMessage.addListener(({action,src,error},sender,reply)=>{
  reply(handle(action,src,error));
 });
+function copyText(url,success){
+   const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px";document.documentElement.append(t);
+   t.select();let ok=false;try{ok=document.execCommand("copy")}catch{}t.remove();
+   if(ok)note(success);else note("请按 Ctrl+C 复制",url);
+}
 function handle(action,src,error){
+ if(action==="product"&&/^\d+$/.test(src)){copyText(src,"已复制商品 ID："+src);return null}
  if(error){note(error);return null}
  const native=absolute(src);
  const first=hits.find(i=>i.url===native)||(native?{url:native,large:native}:hits[0]);
  if(!first){note("这里没有找到可打开的网络图片，请换个位置右键。");return null}
  const {url,large}=first;
  if(action==="copy"){
-   const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px";document.documentElement.append(t);
-   t.select();let ok=false;try{ok=document.execCommand("copy")}catch{}t.remove();
-   if(ok)note("已复制图片地址");else note("请按 Ctrl+C 复制",url);
+   copyText(url,"已复制图片地址");
    return null;
  }
  if(action==="layers"){

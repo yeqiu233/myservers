@@ -1,8 +1,12 @@
-# 图片右键助手 · v1.3.0
+# 图片右键助手 · v1.4.0
 
 **[下载最新版 ImageRight.zip](https://raw.githubusercontent.com/yeqiu233/myservers/main/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/ImageRight.zip)**
 
 适用于桌面版 Chrome。压缩包根目录直接包含 manifest.json，无需运行脚本。
+
+### v1.4 新增商品 ID 复制
+
+在淘宝或天猫商品链接、商品详情页右键，在「查看遮罩下的图片」下方点击商品 ID 即可复制纯数字。优先使用右键链接中的 id，其次使用详情页地址。忽略 skuId。菜单标题有时会因 Chrome 刷新时机稍有延迟，点击时按本次右键地址重新识别。
 
 ### 首次安装
 
