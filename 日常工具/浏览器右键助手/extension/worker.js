@@ -13,8 +13,11 @@ async function configure(s){
  else await chrome.scripting.registerContentScripts([excludeMatches.length?{...spec,excludeMatches}:spec]);
  await chrome.contextMenus.removeAll();
  if(!matches.length)return;
- for(const [id,title] of Object.entries(items))
-   chrome.contextMenus.create({id,title,visible:s.mode!=='deny',contexts:['all'],documentUrlPatterns:matches});
+ for(const [id,title] of Object.entries(items)){
+   const docPatterns=id==='product'?productMenuPatterns(s):matches;
+   if(!docPatterns.length)continue;
+   chrome.contextMenus.create({id,title,visible:s.mode!=='deny',contexts:['all'],documentUrlPatterns:docPatterns});
+ }
 }
 function apply(next){
  queue=queue.catch(()=>{}).then(async()=>{
@@ -54,6 +57,8 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
  try{
    const action=info.menuItemId;
    if(action==="product"){
+     const page=info.pageUrl||tab.url||'';
+     if(!shopPlatform(new URL(page).hostname)||!shopPlatform(new URL(tab.url||page).hostname))return;
      let id=parseProductId(info.linkUrl);
      if(!id){
        try{

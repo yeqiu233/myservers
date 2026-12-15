@@ -37,27 +37,41 @@ function collect(x,y){
  }
  return list;
 }
-function domProductId(path){
- const preferred=['data-item-id','data-itemid','data-item_id','data-product-id','data-productid','data-product_id','data-auction-id','data-auctionid'];
+function domProductId(path,platform){
+ const attrs={
+  taobao:['data-item-id','data-itemid','data-item_id','data-product-id','data-productid','data-product_id','data-auction-id','data-auctionid'],
+  jd:['data-sku','data-skuid','data-sku-id','data-sku_id','data-ware-id','data-wareid','data-product-id','data-item-id'],
+  alibaba:['data-offer-id','data-offerid','data-offer_id','data-item-id','data-product-id'],
+  pdd:['data-goods-id','data-goodsid','data-goods_id','data-product-id','data-item-id'],
+  suning:['data-cmmdty-code','data-cmmdtycode','data-product-id','data-sku-id','data-skuid'],
+  douyin:['data-product-id','data-productid','data-product_id','data-goods-id','data-goodsid']
+ };
  for(const node of path){
-  if(!(node instanceof Element))continue;
-  for(const name of preferred){
+  if(!(node instanceof Element)||node===document.body||node===document.documentElement)continue;
+  for(const name of attrs[platform]||[]){
    const value=node.getAttribute(name);
    if(validProductId(value))return String(value).trim();
   }
   const cls=typeof node.className==='string'?node.className:'';
-  if(/(?:item|product|goods|auction|offer)/i.test(cls)||node.getAttribute('data-type')==='item'){
+  if(/(?:item|product|goods|auction|offer|sku)/i.test(cls)||node.getAttribute('data-type')==='item'){
    const value=node.getAttribute('data-id');
    if(validProductId(value))return String(value).trim();
+   const links=[...node.querySelectorAll('a[href]')];
+   if(links.length>0&&links.length<=12){
+    const ids=[...new Set(links.map(a=>parseProductId(a.href)).filter(Boolean))];
+    if(ids.length===1)return ids[0];
+   }
   }
  }
  return '';
 }
 function captureProductContext(e){
+ const platform=shopPlatform(location.hostname);
+ if(!platform){lastProductContext={link:'',id:'',page:''};return;}
  const path=e.composedPath();
  const anchor=path.find(node=>node instanceof HTMLAnchorElement&&node.href);
  const link=anchor?.href||'';
- const id=parseProductId(link)||(isTaobaoProductHost(location.hostname)?domProductId(path):'');
+ const id=parseProductId(link)||domProductId(path,platform);
  lastProductContext={link,id,page:location.href};
 }
 function panel(){
@@ -75,7 +89,7 @@ function note(msg,url){
  else setTimeout(()=>d.close(),2500);
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
- if(msg.action==="getProductContext"){reply(active&&lastProductContext.page===location.href?lastProductContext:{});return;}
+ if(msg.action==="getProductContext"){reply(active&&shopPlatform(location.hostname)&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;
  reply(handle(msg.action,msg.src,msg.error));
 });
@@ -85,6 +99,7 @@ function copyText(url,success){
    if(ok)note(success);else note("请按 Ctrl+C 复制",url);
 }
 function handle(action,src,error){
+ if(action==="product"&&!shopPlatform(location.hostname))return null;
  if(action==="product"&&validProductId(src)){copyText(src,"已复制商品 ID："+src);return null}
  if(error){note(error);return null}
  const native=absolute(src);

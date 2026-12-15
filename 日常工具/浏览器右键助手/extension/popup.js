@@ -34,7 +34,7 @@ download.onclick=async()=>{
  const url=tab?.url||'',here=/^https?:/.test(url)?domain(url):'';
  let s=await settings();
  function preview(){
-  $('current').textContent=here?here+' · '+(enabled(s,url)?'启用':'停用'):'当前页不支持网站管理，可手动输入域名';
+  $('current').textContent=here?here+' · '+(enabled(s,url)?'图片功能启用':'停用')+(enabled(s,url)&&shopPlatform(here)?' · 商品 ID 支持':''):'当前页不支持网站管理，可手动输入域名';
  }
  function draw(){
   preview();$('mode').value=s.mode;$('editor').hidden=s.mode==='all';
