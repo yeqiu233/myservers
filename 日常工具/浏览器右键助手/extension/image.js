@@ -8,7 +8,7 @@ function original(src){
  return u.href;
 }
 let hits=[],active=true;
-let lastProductContext={link:'',id:''};
+let lastProductContext={link:'',id:'',page:''};
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&changes.sites){
   active=enabled(changes.sites.newValue||defaults(),location.href);
@@ -57,8 +57,8 @@ function captureProductContext(e){
  const path=e.composedPath();
  const anchor=path.find(node=>node instanceof HTMLAnchorElement&&node.href);
  const link=anchor?.href||'';
- const id=parseProductId(link)||domProductId(path);
- lastProductContext={link,id};
+ const id=parseProductId(link)||(isTaobaoProductHost(location.hostname)?domProductId(path):'');
+ lastProductContext={link,id,page:location.href};
 }
 function panel(){
  const host=document.createElement("div");
@@ -75,7 +75,7 @@ function note(msg,url){
  else setTimeout(()=>d.close(),2500);
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
- if(msg.action==="getProductContext"){reply(lastProductContext);return;}
+ if(msg.action==="getProductContext"){reply(active&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;
  reply(handle(msg.action,msg.src,msg.error));
 });

@@ -1,4 +1,73 @@
 importScripts('sites.js');
 const items={open:"åœ¨æ–°æ ‡ç­¾é¡µæ‰“å¼€å›¾ç‰‡",hd:"æ‰“å¼€é«˜æ¸…åŽŸå›¾",copy:"å¤åˆ¶å›¾ç‰‡åœ°å€",save:"ä¸‹è½½å½“å‰å›¾ç‰‡",layers:"æŸ¥çœ‹é®ç½©ä¸‹çš„å›¾ç‰‡",product:"å¤åˆ¶å•†å“ ID"};
 let queue=Promise.resolve();
-const all=['http://*/*','https://*.,¨tì)…Íå¹Œ™Õ¹Ñ¥½¸½¹™¥ÕÉ”¡Ì¥ì(½¹ÍÐµ…Ñ¡•ÌõÌ¹µ½‘”ôôô…±±½ÜœýÁ…ÑÑ•É¹Ì¡Ì¤é…±°ì(½¹ÍÐ•á±Õ‘•5…Ñ¡•ÌõÌ¹µ½‘”ôôô‘•¹äœýÁ…ÑÑ•É¹Ì¡Ì¤émtì(½¹ÍÐÍÁ•Œõí¥è¥µ…•Ìœ±µ…Ñ¡•Ì±©ÌélÍ¥Ñ•Ì¹©Ìœ°¥µ…”¹©Ìt±ÉÕ¹Ðè‘½Õµ•¹Ñ}ÍÑ…ÉÐœ±…±±É…µ•Ìé™…±Í”±Á•ÉÍ¥ÍÑÉ½ÍÍM•ÍÍ¥½¹ÌéÑÉÕ•ôì(½¹ÍÐ•á¥ÍÑÌô¡…Ý…¥Ð¡É½µ”¹ÍÉ¥ÁÑ¥¹œ¹•ÑI•¥ÍÑ•É•‘½¹Ñ•¹ÑMÉ¥ÁÑÌ¡í¥‘Ìél¥µ…•Ìuô¤¤¹±•¹Ñ ì(¥˜ …µ…Ñ¡•Ì¹±•¹Ñ ¥ì(€€¥˜¡•á¥ÍÑÌ¥…Ý…¥Ð¡É½µ”¹ÍÉ¥ÁÑ¥¹œ¹Õ¹É•¥ÍÑ•É½¹Ñ•¹ÑMÉ¥ÁÑÌ¡í¥‘Ìél¥µ…•Ìuô¤ì(õ•±Í”¥˜¡•á¥ÍÑÌ¥…Ý…¥Ð¡É½µ”¹ÍÉ¥ÁÑ¥¹œ¹ÕÁ‘…Ñ•½¹Ñ•¹ÑMÉ¥ÁÑÌ¡mì¸¸¹ÍÁ•Œ±•á±Õ‘•5…Ñ¡•Íõt¤ì(•±Í”…Ý…¥Ð¡É½µ”¹ÍÉ¥ÁÑ¥¹œ¹É•¥ÍÑ•É½¹Ñ•¹ÑMÉ¥ÁÑÌ¡m•á±Õ‘•5…Ñ¡•Ì¹±•¹Ñ ýì¸¸¹ÍÁ•Œ±•á±Õ‘•5…Ñ¡•ÍôéÍÁ•t¤ì(…Ý…¥Ð¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹É•µ½Ù•±° ¤ì(¥˜ …µ…Ñ¡•Ì¹±•¹Ñ ¥É•ÑÕÉ¸ì(™½È¡½¹ÍÐm¥±Ñ¥Ñ±•t½˜=‰©•Ð¹•¹ÑÉ¥•Ì¡¥Ñ•µÌ¤¤(€€¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹É•…Ñ”¡í¥±Ñ¥Ñ±”±Ù¥Í¥‰±”éÌ¹µ½‘”„ôô‘•¹äœ±½¹Ñ•áÑÌél…±°t±‘½Õµ•¹ÑUÉ±A…ÑÑ•É¹Ìéµ…Ñ¡•Íô¤ì)ô)™Õ¹Ñ¥½¸…ÁÁ±ä¡¹•áÐ¥ì(ÅÕ•Õ”õÅÕ•Õ”¹…Ñ   ¤ôùíô¤¹Ñ¡•¸¡…Íå¹Œ ¤ôùì(€€½¹ÍÐÁÉ•Øõ…Ý…¥ÐÍ•ÑÑ¥¹Ì ¤ì(€€ÑÉåì(€€€…Ý…¥Ð½¹™¥ÕÉ”¡¹•áÑññÁÉ•Ø¤ì(€€€¥˜¡¹•áÐ¥…Ý…¥Ð¡É½µ”¹ÍÑ½É…”¹±½…°¹Í•Ð¡íÍ¥Ñ•Ìé¹•áÑô¤ì(€€õ…Ñ ¡”¥í…Ý…¥Ð½¹™¥ÕÉ”¡ÁÉ•Ø¤íÑ¡É½Ü•ô(€€…Ý…¥ÐÍå¹5•¹ÕÌ ¤ì(ô¤ì(É•ÑÕÉ¸ÅÕ•Õ”ì)ô)¡É½µ”¹ÉÕ¹Ñ¥µ”¹½¹%¹ÍÑ…±±•¹…‘‘1¥ÍÑ•¹•È  ¤ôù…ÁÁ±ä ¤¤ì)¡É½µ”¹ÉÕ¹Ñ¥µ”¹½¹MÑ…ÉÑÕÀ¹…‘‘1¥ÍÑ•¹•È  ¤ôù…ÁÁ±ä ¤¤ì)±•ÐÉ•Ù¥Í¥½¸èÀì)…Íå¹Œ™Õ¹Ñ¥½¸Íå¹5•¹ÕÌ ¥ì(½¹ÍÐ¸ô¬­É•Ù¥Í¥½¸ì(½¹ÍÐÌõ…Ý…¥ÐÍ•ÑÑ¥¹Ì ¤ì(¥˜¡Ì¹µ½‘”„ôô‘•¹äœ¥É•ÑÕÉ¸ì(½¹ÍÐmÑ…‰tõ…Ý…¥Ð¡É½µ”¹Ñ…‰Ì¹ÅÕ•Éä¡í…Ñ¥Ù”éÑÉÕ”±±…ÍÑ½ÕÍ•‘]¥¹‘½ÜéÑÉÕ•ô¤ì(¥˜¡¸„ôõÉ•Ù¥Í¥½¸¥É•ÑÕÉ¸ì(½¹ÍÐÙ¥Í¥‰±”õ•¹…‰±•¡Ì±Ñ…ˆü¹ÕÉ±ñðœœ¤ì(™½È¡½¹ÍÐ¥½˜=‰©•Ð¹­•åÌ¡¥Ñ•µÌ¤¥¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹ÕÁ‘…Ñ”¡¥±íÙ¥Í¥‰±•ô° ¤ôùÙ½¥¡É½µ”¹ÉÕ¹Ñ¥µ”¹±…ÍÑÉÉ½È¤ì)ô)¡É½µ”¹Ñ…‰Ì¹½¹Ñ¥Ù…Ñ•¹…‘‘1¥ÍÑ•¹•È¡Íå¹5•¹ÕÌ¤ì)¡É½µ”¹Ñ…‰Ì¹½¹UÁ‘…Ñ•¹…‘‘1¥ÍÑ•¹•È ¡¥±¡…¹”±Ñ…ˆ¤ôùí¥˜¡Ñ…ˆ¹…Ñ¥Ù”˜™¡…¹”¹ÕÉ°¥Íå¹5•¹ÕÌ ¥ô¤ì)¡É½µ”¹Ý¥¹‘½ÝÌ¹½¹½ÕÍ¡…¹•¹…‘‘1¥ÍÑ•¹•È¡Íå¹5•¹ÕÌ¤ì)¡É½µ”¹ÉÕ¹Ñ¥µ”¹½¹5•ÍÍ…”¹…‘‘1¥ÍÑ•¹•È ¡µÍœ±Í•¹‘•È±É•ÍÁ½¹¤ôùì(¥˜¡µÍœ¹ÑåÁ”„ôôÍ…Ù•M¥Ñ•ÌññÍ•¹‘•È¹ÕÉ°„ôõ¡É½µ”¹ÉÕ¹Ñ¥µ”¹•ÑUI0 Á½ÁÕÀ¹¡Ñµ°œ¤¥É•ÑÕÉ¸ì(…ÁÁ±ä¡µÍœ¹Í¥Ñ•Ì¤¹Ñ¡•¸  ¤ôùÉ•ÍÁ½¹¡í½¬éÑÉÕ•ô¤±”ôùÉ•ÍÁ½¹¡í•ÉÉ½Èé”¹µ•ÍÍ…•ô¤¤ì(É•ÑÕÉ¸ÑÉÕ”ì)ô¤ì((¼¼¡É½µ”€ÄÈÌ¯¾òk–r£¢>s–6Wžrš¶–ÆWž’ëš^Û¢¾ï–>[–öO–&7–>Ï¦R»’â+’â/šZ¾ò3–7–"ßšZÃ¢>s–6Wš‚¦ŠcŽ(¼¼ƒ¢>s–6W¦†ç–ž/žî#šÎ£–3¾ò3¦ÿ–7’úw¢ÖX½¹Ñ•áÑµ•¹Ôƒ’ê/’îÛžj–òš¶—š^Û–ê?–Ï–ºkšb¿–B›–ëž:ÃŽ)¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹½¹M¡½Ý¸¹…‘‘1¥ÍÑ•¹•È ¡¥¹™¼±Ñ…ˆ¤ôùì(¥˜ …Ñ…ˆü¹¥¥É•ÑÕÉ¸ì(Ù½¥€¡…Íå¹Œ ¤ôùì(€±•Ð¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡¥¹™¼¹±¥¹­UÉ±ñðœœ¤ì(€¥˜ …¥¥ì(€€ÑÉåì(€€€½¹ÍÐ½¹Ñ•áÐõ…Ý…¥Ð¡É½µ”¹Ñ…‰Ì¹Í•¹‘5•ÍÍ…”¡Ñ…ˆ¹¥±í…Ñ¥½¸è•ÑAÉ½‘ÕÑ½¹Ñ•áÐô±í™É…µ•%é¥¹™¼¹™É…µ•%üüÁô¤ì(€€€¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡½¹Ñ•áÐü¹±¥¹­ñðœœ¥ñð¡Ù…±¥‘AÉ½‘ÕÑ%¡½¹Ñ•áÐü¹¥¤ýMÑÉ¥¹œ¡½¹Ñ•áÐ¹¥¤èœœ¤ì(€€õ…Ñ¡íô(€ô(€¥˜ …¥¥¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡¥¹™¼¹™É…µ•UÉ±ñðœœ±¥¹™¼¹Á…•UÉ±ñðœœ¤ì(€¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹ÕÁ‘…Ñ” ÁÉ½‘ÕÐœ±íÑ¥Ñ±”é¥üŸ–’7–"Û–V–N%¾òhœ­¥èŸ–’7–"Û–V–N%ô° ¤ôùì(€€¥˜ …¡É½µ”¹ÉÕ¹Ñ¥µ”¹±…ÍÑÉÉ½È¥¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹É•™É•Í  ¤ì(€ô¤ì(ô¤ ¤ì)ô¤ì()¡É½µ”¹½¹Ñ•áÑ5•¹ÕÌ¹½¹±¥­•¹…‘‘1¥ÍÑ•¹•È¡…Íå¹Œ¡¥¹™¼±Ñ…ˆ¤ôùì(½¹ÍÐÌõ…Ý…¥ÐÍ•ÑÑ¥¹Ì ¤ì(¥˜¡¥¹™¼¹™É…µ•%øÁñð…•¹…‰±•¡Ì±¥¹™¼¹Á…•UÉ±ññÑ…ˆ¹ÕÉ±ñðœœ¤¥É•ÑÕÉ¸ì(½¹ÍÐÍ•¹õµÍœôù¡É½µ”¹Ñ…‰Ì¹Í•¹‘5•ÍÍ…”¡Ñ…ˆ¹¥±µÍœ±í™É…µ•%é¥¹™¼¹™É…µ•%üüÁô¤ì(ÑÉåì(€€½¹ÍÐ…Ñ¥½¸õ¥¹™¼¹µ•¹Õ%Ñ•µ%ì(€€¥˜¡…Ñ¥½¸ôôô‰ÁÉ½‘ÕÐˆ¥ì(€€€€±•Ð¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡¥¹™¼¹±¥¹­UÉ±ñðœœ¤ì(€€€€¥˜ …¥¥ì(€€€€€ÑÉåì(€€€€€€½¹ÍÐ½¹Ñ•áÐõ…Ý…¥ÐÍ•¹¡í…Ñ¥½¸è•ÑAÉ½‘ÕÑ½¹Ñ•áÐô¤ì(€€€€€€¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡½¹Ñ•áÐü¹±¥¹­ñðœœ¥ñð¡Ù…±¥‘AÉ½‘ÕÑ%¡½¹Ñ•áÐü¹¥¤ýMÑÉ¥¹œ¡½¹Ñ•áÐ¹¥¤èœœ¤ì(€€€€€õ…Ñ¡íô(€€€€ô(€€€€¥˜ …¥¥¥õÁ…ÉÍ•AÉ½‘ÕÑ%¡¥¹™¼¹™É…µ•UÉ±ñðœœ±¥¹™¼¹Á…•UÉ±ñðœœ¤ì(€€€€…Ý…¥ÐÍ•¹¡¥ýí…Ñ¥½¸±ÍÉŒé¥‘ôéí…Ñ¥½¸±•ÉÉ½Èè‹šr«¢÷¢¾–"¯š¶“–’žj–V–N%¾ò3¢¾ßž†»¢º“–>Ï¦R»žjšb¿–V–N–6‡ž&š"[–V–N¦Nûš:—Ž‰ô¤ì(€€€€É•ÑÕÉ¸ì(€€ô(€€½¹ÍÐÕÉ°õ…Ý…¥ÐÍ•¹¡í…Ñ¥½¸±ÍÉŒé¥¹™¼¹µ•‘¥…QåÁ”ôôô‰¥µ…”ˆý¥¹™¼¹ÍÉUÉ°é¹Õ±±ô¤ì(€€¥˜ …ÕÉ±ñð„½y¡ÑÑÁÌüép½p¼½¤¹Ñ•ÍÐ¡ÕÉ°¤¥É•ÑÕÉ¸ì(€€¥˜¡…Ñ¥½¸ôôô‰Í…Ù”ˆ¥…Ý…¥Ð¡É½µ”¹‘½Ý¹±½…‘Ì¹‘½Ý¹±½…¡íÕÉ±ô¤ì(€€•±Í”¥˜¡…Ñ¥½¸èôô‰½Á•¸‰ññ…Ñ¥½¸ôôô‰¡ˆ¥…Ý…¥Ð¡É½µ”¹Ñ…‰Ì¹É•…Ñ”¡íÕÉ°±Ý¥¹‘½Ý%éÑ…ˆ¹Ý¥¹‘½Ý%‘ô¤ì(õ…Ñ ¡”¥íÍ•¹¡í•ÉÉ½Èè‹šN7’ös–“7¢Ò—¾ò3¢¾ß–"ßšZÃ¦†×¦v‹–B;¦7¢¾W¾ò3š"[–’7–"Û–nûž&–rÃ–vŽ‰ô¤¹…Ñ   ¤ôùíô¤íô)ô¤ì(
+const all=['http://*/*','https://*/*'];
+async function configure(s){
+ const matches=s.mode==='allow'?patterns(s):all;
+ const excludeMatches=s.mode==='deny'?patterns(s):[];
+ const spec={id:'images',matches,js:['sites.js','image.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true};
+ const exists=(await chrome.scripting.getRegisteredContentScripts({ids:['images']})).length;
+ if(!matches.length){
+   if(exists)await chrome.scripting.unregisterContentScripts({ids:['images']});
+ }else if(exists)await chrome.scripting.updateContentScripts([{...spec,excludeMatches}]);
+ else await chrome.scripting.registerContentScripts([excludeMatches.length?{...spec,excludeMatches}:spec]);
+ await chrome.contextMenus.removeAll();
+ if(!matches.length)return;
+ for(const [id,title] of Object.entries(items))
+   chrome.contextMenus.create({id,title,visible:s.mode!=='deny',contexts:['all'],documentUrlPatterns:matches});
+}
+function apply(next){
+ queue=queue.catch(()=>{}).then(async()=>{
+   const prev=await settings();
+   try{
+    await configure(next||prev);
+    if(next)await chrome.storage.local.set({sites:next});
+   }catch(e){await configure(prev);throw e}
+   await syncMenus();
+ });
+ return queue;
+}
+chrome.runtime.onInstalled.addListener(()=>apply());
+chrome.runtime.onStartup.addListener(()=>apply());
+let revision=0;
+async function syncMenus(){
+ const n=++revision;
+ const s=await settings();
+ if(s.mode!=='deny')return;
+ const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+ if(n!==revision)return;
+ const visible=enabled(s,tab?.url||'');
+ for(const id of Object.keys(items))chrome.contextMenus.update(id,{visible},()=>void chrome.runtime.lastError);
+}
+chrome.tabs.onActivated.addListener(syncMenus);
+chrome.tabs.onUpdated.addListener((id,change,tab)=>{if(tab.active&&change.url)syncMenus()});
+chrome.windows.onFocusChanged.addListener(syncMenus);
+chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
+ if(msg.type!=='saveSites'||sender.url!==chrome.runtime.getURL('popup.html'))return;
+ apply(msg.sites).then(()=>respond({ok:true}),e=>respond({error:e.message}));
+ return true;
+});
+chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
+ const s=await settings();
+ if(info.frameId>0||!enabled(s,info.pageUrl||tab.url||''))return;
+ const send=msg=>chrome.tabs.sendMessage(tab.id,msg,{frameId:info.frameId??0});
+ try{
+   const action=info.menuItemId;
+   if(action==="product"){
+     let id=parseProductId(info.linkUrl);
+     if(!id){
+       try{
+         const context=await send({action:'getProductContext'});
+         id=parseProductId(context?.link)||(validProductId(context?.id)?String(context.id):'');
+       }catch{}
+     }
+     if(!id)id=parseProductId(info.frameUrl,info.pageUrl);
+     await send(id?{action,src:id}:{error:"æœªèƒ½è¯†åˆ«æ­¤å¤„çš„å•†å“ IDï¼Œè¯·å³é”®å•†å“å¡ç‰‡æˆ–æ‰“å¼€å•†å“è¯¦æƒ…é¡µåŽé‡è¯•ã€‚"});
+     return;
+   }
+   const url=await send({action,src:info.mediaType==="image"?info.srcUrl:null});
+   if(!url||!/^https?:\/\//i.test(url))return;
+   if(action==="save")await chrome.downloads.download({url});
+   else if(action==="open"||action==="hd")await chrome.tabs.create({url,windowId:tab.windowId});
+ }catch(e){send({error:"æ“ä½œå¤±è´¥ï¼Œè¯·åˆ·æ–°é¡µé¢åŽé‡è¯•ï¼Œæˆ–å¤åˆ¶å›¾ç‰‡åœ°å€ã€‚"}).catch(()=>{});}
+});

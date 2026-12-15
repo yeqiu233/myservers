@@ -42,14 +42,14 @@ function decodeProductCandidates(value){
  }
  return out;
 }
-function parseProductQuery(query,trusted,depth,seen){
+function parseProductQuery(query,trusted,depth,seen,allowGenericId=trusted){
  const raw=String(query||'').replace(/^[?#]/,'');
  if(!raw)return '';
  let params;
  try{params=new URLSearchParams(raw)}catch{return ''}
  if(trusted){
   for(const [key,value] of params.entries()){
-   if(PRODUCT_ID_KEYS.includes(key.toLowerCase())&&validProductId(value))return String(value).trim();
+   if(PRODUCT_ID_KEYS.includes(key.toLowerCase())&&(key.toLowerCase()!=='id'||allowGenericId)&&validProductId(value))return String(value).trim();
   }
  }
  for(const [key,value] of params.entries()){
@@ -73,13 +73,14 @@ function parseProductIdValue(input,depth=0,inheritedTrusted=false,seen=new Set()
    else u=new URL(candidate);
   }catch{}
   if(u){
-   const trusted=inheritedTrusted||isTaobaoProductHost(u.hostname);
+   if(!/^https?:$/.test(u.protocol))continue;
    if(isTaobaoProductHost(u.hostname)){
-    const id=parseProductQuery(u.search,true,depth+1,seen);
+    const productRoute=/\/(?:item|detail|product|auction)(?:[/.]|$)/i.test(u.pathname)||/(^|\.)(?:item|detail|simba|s\.click|uland)\./i.test(u.hostname)||/^\/cc_im\/?$/i.test(u.pathname);
+    const id=parseProductQuery(u.search,true,depth+1,seen,productRoute);
     if(id)return id;
     const pathMatch=u.pathname.match(/\/(?:item|detail|product)\/?(\d{6,20})(?:\.html?)?\/?$/i);
     if(pathMatch&&validProductId(pathMatch[1]))return pathMatch[1];
-    const hashId=parseProductQuery(u.hash,true,depth+1,seen);
+    const hashId=parseProductQuery(u.hash.replace(/^#(?:[^?]*\?)?/,''),true,depth+1,seen,productRoute||/\b(?:item|detail|product)\b/i.test(u.hash));
     if(hashId)return hashId;
    }else{
     const id=parseProductQuery(u.search,false,depth+1,seen);
