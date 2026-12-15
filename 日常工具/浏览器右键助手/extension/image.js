@@ -1,0 +1,78 @@
+(()=>{
+function original(src){
+ const u=new URL(src);
+ if(!/(^|\.)(alicdn\.com|taobaocdn\.com)$/i.test(u.hostname))return src;
+ const path=u.pathname.replace(/(\.(?:jpe?g|png|webp|gif|avif))(?:(?:_(?:\d{1,5}x\d{0,5}|x\d{1,5})(?:xz|xc|c|z)?(?:q\d{1,3})?(?:s\d{1,3})?|_q\d{1,3})\.(?:jpe?g|png|webp|avif)|_\.(?:webp|avif))+$/i,'$1');
+ if(path===u.pathname)return src;
+ u.pathname=path;
+ return u.href;
+}
+let hits=[];
+function absolute(s){
+ if(!s||!s.trim())return "";
+ try{const u=new URL(s,document.baseURI);return /^https?:$/.test(u.protocol)?u.href:""}catch{return ""}
+}
+function collect(x,y){
+ const list=[];
+ function add(src,large){
+   const url=absolute(src);
+   if(url&&!list.some(i=>i.url===url))list.push({url,large:absolute(large)||url});
+ }
+ for(const el of document.elementsFromPoint(x,y)){
+   if(el instanceof HTMLImageElement){
+     const src=el.currentSrc||el.src;
+     const sets=(el.srcset||"").split(",").map(s=>s.trim().match(/^(\S+)\s+([\d.]+)[wx]$/)).filter(Boolean).sort((a,b)=>b[2]-a[2]);
+     const big=el.dataset.zoomImage||el.dataset.largeImage||el.dataset.big||el.dataset.original||sets[0]?.[1]||el.dataset.src;
+     add(src||big,big);
+     if(!absolute(src))add(big);
+   }
+   for(const m of getComputedStyle(el).backgroundImage.matchAll(/url\("([^"]+)"\)/g))add(m[1]);
+ }
+ return list;
+}
+window.addEventListener("contextmenu",e=>{
+ hits=collect(e.clientX,e.clientY);
+ if(e.shiftKey)e.stopImmediatePropagation();
+},true);
+function panel(){
+ const host=document.createElement("div");
+ const root=host.attachShadow({mode:"closed"});
+ const style=document.createElement("style");
+ style.textContent="dialog{background:#fff;color:#182940;border:0;border-radius:16px;padding:22px;width:min(480px,80vw);max-height:75vh;font:15px system-ui}dialog::backdrop{background:#14294577}button{float:right;border:none;padding:6px 12px;border-radius:6px;cursor:pointer}a{display:flex;gap:14px;align-items:center;color:#065caa;text-decoration:none;padding:12px 0;border-bottom:1px solid #ddd;overflow-wrap:anywhere}img{width:88px;height:80px;object-fit:contain;background:#f3f5f8}textarea{width:95%;height:90px}";
+ const d=document.createElement("dialog"),close=document.createElement("button");
+ close.textContent="关闭";close.onclick=()=>d.close();d.onclose=()=>host.remove();
+ root.append(style,d);d.append(close);document.documentElement.append(host);d.showModal();return d;
+}
+function note(msg,url){
+ const d=panel();d.append(msg);
+ if(url){const t=document.createElement("textarea");t.value=url;t.readOnly=true;d.append(t);t.select()}
+ else setTimeout(()=>d.close(),2500);
+}
+chrome.runtime.onMessage.addListener(({action,src,error},sender,reply)=>{
+ reply(handle(action,src,error));
+});
+function handle(action,src,error){
+ if(error){note(error);return null}
+ const native=absolute(src);
+ const first=hits.find(i=>i.url===native)||(native?{url:native,large:native}:hits[0]);
+ if(!first){note("这里没有找到可打开的网络图片，请换个位置右键。");return null}
+ const {url,large}=first;
+ if(action==="copy"){
+   const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px";document.documentElement.append(t);
+   t.select();let ok=false;try{ok=document.execCommand("copy")}catch{}t.remove();
+   if(ok)note("已复制图片地址");else note("请按 Ctrl+C 复制",url);
+   return null;
+ }
+ if(action==="layers"){
+   const d=panel();d.append("点击图片，在新标签页打开");
+   for(const u of new Set([...hits.flatMap(i=>[i.url,original(i.url),i.large,original(i.large)]),url])){
+     const a=document.createElement("a"),img=new Image();
+     a.href=u;a.target="_blank";a.rel="noopener noreferrer";img.src=u;
+     a.append(img,new URL(u).pathname.split("/").pop().slice(0,65)||"打开图片");d.append(a);
+   }
+   return null;
+ }
+ if(action!=="hd")return url;
+ return original(large)!==large ? original(large) : original(url)!==url ? original(url) : large;
+}
+})();
