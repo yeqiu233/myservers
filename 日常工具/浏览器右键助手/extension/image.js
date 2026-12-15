@@ -8,10 +8,11 @@ function original(src){
  return u.href;
 }
 let hits=[],active=true;
+let lastProductContext={link:'',id:''};
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&changes.sites){
   active=enabled(changes.sites.newValue||defaults(),location.href);
-  if(!active)hits=[];
+  if(!active){hits=[];lastProductContext={link:'',id:''};}
  }
 });
 function absolute(s){
@@ -36,25 +37,29 @@ function collect(x,y){
  }
  return list;
 }
-let lastLink;
-function updateMenu(e,force=false){
- if(!active)return;
- const anchor=e.composedPath().find(n=>n instanceof HTMLAnchorElement);
- const link=anchor?.href||"";
- const key=location.href+"|"+link;
- if(!force&&lastLink===key)return;
- lastLink=key;
- try{chrome.runtime.sendMessage({type:"productMenu",link}).catch(()=>{});}catch{}
+function domProductId(path){
+ const preferred=['data-item-id','data-itemid','data-item_id','data-product-id','data-productid','data-product_id','data-auction-id','data-auctionid'];
+ for(const node of path){
+  if(!(node instanceof Element))continue;
+  for(const name of preferred){
+   const value=node.getAttribute(name);
+   if(validProductId(value))return String(value).trim();
+  }
+  const cls=typeof node.className==='string'?node.className:'';
+  if(/(?:item|product|goods|auction|offer)/i.test(cls)||node.getAttribute('data-type')==='item'){
+   const value=node.getAttribute('data-id');
+   if(validProductId(value))return String(value).trim();
+  }
+ }
+ return '';
 }
-window.addEventListener("pointerover",e=>updateMenu(e),true);
-window.addEventListener("pointerdown",e=>{if(e.button===2)updateMenu(e,true)},true);
-window.addEventListener("focusin",e=>updateMenu(e),true);
-window.addEventListener("contextmenu",e=>{
- if(!active)return;
- updateMenu(e,true);
- hits=collect(e.clientX,e.clientY);
- if(e.shiftKey)e.stopImmediatePropagation();
-},true);
+function captureProductContext(e){
+ const path=e.composedPath();
+ const anchor=path.find(node=>node instanceof HTMLAnchorElement&&node.href);
+ const link=anchor?.href||'';
+ const id=parseProductId(link)||domProductId(path);
+ lastProductContext={link,id};
+}
 function panel(){
  const host=document.createElement("div");
  const root=host.attachShadow({mode:"closed"});
@@ -69,9 +74,10 @@ function note(msg,url){
  if(url){const t=document.createElement("textarea");t.value=url;t.readOnly=true;d.append(t);t.select()}
  else setTimeout(()=>d.close(),2500);
 }
-chrome.runtime.onMessage.addListener(({action,src,error},sender,reply)=>{
+chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+ if(msg.action==="getProductContext"){reply(lastProductContext);return;}
  if(!active)return;
- reply(handle(action,src,error));
+ reply(handle(msg.action,msg.src,msg.error));
 });
 function copyText(url,success){
    const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px";document.documentElement.append(t);
@@ -79,7 +85,7 @@ function copyText(url,success){
    if(ok)note(success);else note("请按 Ctrl+C 复制",url);
 }
 function handle(action,src,error){
- if(action==="product"&&/^\d+$/.test(src)){copyText(src,"已复制商品 ID："+src);return null}
+ if(action==="product"&&validProductId(src)){copyText(src,"已复制商品 ID："+src);return null}
  if(error){note(error);return null}
  const native=absolute(src);
  const first=hits.find(i=>i.url===native)||(native?{url:native,large:native}:hits[0]);
@@ -101,4 +107,10 @@ function handle(action,src,error){
  if(action!=="hd")return url;
  return original(large)!==large ? original(large) : original(url)!==url ? original(url) : large;
 }
+window.addEventListener("contextmenu",e=>{
+ if(!active)return;
+ captureProductContext(e);
+ hits=collect(e.clientX,e.clientY);
+ if(e.shiftKey)e.stopImmediatePropagation();
+},true);
 })();
