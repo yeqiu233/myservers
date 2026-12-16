@@ -76,7 +76,9 @@
  });
  $('auto').onchange=e=>{const enabled=e.target.checked;run(async()=>{await send('updateAuto',{enabled});message('checkMsg',enabled?'已开启自动安装更新。':'已关闭自动安装更新。')})};
  $('download').onclick=()=>run(async()=>{
-  await chrome.downloads.download({url:U.root+'ImageRight.zip?t='+Date.now(),filename:'ImageRight.zip',conflictAction:'uniquify'});
+  let url=U.root+'ImageRight.zip?t='+Date.now();
+  try{url=U.archiveURL(await U.latest())}catch{}
+  await chrome.downloads.download({url,filename:'ImageRight.zip',conflictAction:'uniquify'});
   message('checkMsg','已开始下载，请解压覆盖安装目录并重新加载。');
  });
  chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.updateStatus)showStatus(changes.updateStatus.newValue)});

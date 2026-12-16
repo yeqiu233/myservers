@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""从 extension 生成根目录 ImageRight.zip 和 update.json；发布时三者同次提交。"""
+"""从 extension 生成根目录 ZIP、版本专属 ZIP 和 update.json，同次提交。"""
 from pathlib import Path
 from hashlib import sha256
 import json, re, zipfile
@@ -30,8 +30,15 @@ with zipfile.ZipFile(archive) as z:
 raw = archive.read_bytes()
 if len(raw) > 8 * 1024 * 1024:
     raise SystemExit("ZIP 超过大小限制")
+versioned = f'updates/v{MANIFEST["version"]}/ImageRight.zip'
+versioned_path = ROOT / versioned
+if versioned_path.exists() and versioned_path.read_bytes() != raw:
+    raise SystemExit("该版本专属 ZIP 已存在且内容不同；请递增版本号，不要覆盖已发布的历史包")
+versioned_path.parent.mkdir(parents=True, exist_ok=True)
+versioned_path.write_bytes(raw)
 release = {
     "schema": 1,
+    "archive": versioned,
     "version": MANIFEST["version"],
     "size": len(raw),
     "sha256": sha256(raw).hexdigest(),

@@ -1,8 +1,14 @@
-# 图片右键助手 · v1.5.8
+# 图片右键助手 · v1.5.9
 
 **[下载最新版 ImageRight.zip](https://raw.githubusercontent.com/yeqiu233/myservers/main/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/ImageRight.zip)**
 
 适用于桌面版 Chrome。压缩包根目录直接包含 manifest.json，无需运行脚本。
+
+### v1.5.9 更新包缓存同步修复
+
+- 下载与版本清单对应的独立 ZIP（`updates/v版本号/ImageRight.zip`），减少滚动最新版 ZIP 的 CDN 缓存不同步问题。
+- 临时下载失败或 SHA-256 不匹配时自动重试，仍不安装任何未通过完整性及包内文件校验的文件；失败显示预期和实际校验信息。
+- 旧版更新器仍可从根目录 ZIP 升级。如果旧版恰逢 CDN 缓存不一致，稍后再检查，或手动下载此版本专属 ZIP 后覆盖、重新加载一次。
 
 ### v1.5.8 更新管理界面精简
 
@@ -77,4 +83,4 @@
 
 支持打开图片、高清原图、复制地址、下载当前图片和查看遮罩下的图片。支持阿里 CDN 常见缩略图后缀，原图可用性取决于网站。只识别 HTTP(S) 地址。检查版本与下载更新包会访问 GitHub，不上传浏览记录或图片地址。
 
-源码在 extension 目录。发布时递增 manifest.json 版本，运行 `python build_release.py`，同一次提交更新 extension（含 release-files.json）、ImageRight.zip、update.json 和本说明。自动更新需要 update.json 与 ZIP 同步匹配。
+源码在 extension 目录。发布时递增 manifest.json 版本，运行 `python build_release.py`，同一次提交更新 extension（含 release-files.json）、ImageRight.zip、updates/v版本号/ImageRight.zip、update.json 和本说明。版本专属 ZIP 发布后不要修改；自动更新需要 update.json 与 ZIP 同步匹配。

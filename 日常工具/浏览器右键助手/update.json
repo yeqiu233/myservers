@@ -1,8 +1,9 @@
 {
   "schema": 1,
-  "version": "1.5.8",
-  "size": 25520,
-  "sha256": "c6ae40fa157cd7bd525c55b649797c8b2ccd54c0cf640fdb885638b456dba82e",
+  "archive": "updates/v1.5.9/ImageRight.zip",
+  "version": "1.5.9",
+  "size": 26015,
+  "sha256": "655a5c724b6de8ff2cb49be1a850e80d7353ef7b3eee7c99e579fc55ea55dde8",
   "files": [
     {
       "name": "image.js",
@@ -12,7 +13,7 @@
     {
       "name": "manifest.json",
       "size": 613,
-      "sha256": "ad3fe4ee3b2362fa1ea62af06d96b7d414a1324ad600dbbfbc9c5a9fcf938c41"
+      "sha256": "8b035f73a899651873ea29588af483550c6f65075b5c6969c600e6dc03391bb7"
     },
     {
       "name": "popup.html",
@@ -36,8 +37,8 @@
     },
     {
       "name": "update-core.js",
-      "size": 13301,
-      "sha256": "5347654bf8552c45e6db763903e4fbd943297ed6a9a714a73c12e7d901f198c9"
+      "size": 14362,
+      "sha256": "e437c58d7f486e9a9ef67b3b19e617bd3625fb92acd6f332c1a53f252fb260ea"
     },
     {
       "name": "update-worker.js",
@@ -51,8 +52,8 @@
     },
     {
       "name": "updater.js",
-      "size": 5218,
-      "sha256": "05ca7a3e1d00e7d571ecf1b9512c1390fd9f191e2f8577d2fd3d858504499e74"
+      "size": 5278,
+      "sha256": "041af776dd0fecac50cce8efd175008e49331711f793e7499fcaf3786826c4d6"
     },
     {
       "name": "worker.js",

@@ -24,6 +24,7 @@ const ImageRightUpdate=(()=>{
  function integer(n,min,max){return Number.isSafeInteger(n)&&n>=min&&n<=max}
  function validateRelease(value){
   if(!value||value.schema!==1||!validVersion(value.version)||!hashPattern.test(value.sha256)||!integer(value.size,1,maxArchive)||!Array.isArray(value.files))fail('更新清单格式无效');
+  if(value.archive!==undefined&&value.archive!=='updates/v'+value.version+'/ImageRight.zip')fail('更新包地址无效');
   validateNames(value.files.map(x=>x?.name));
   let total=0;
   for(const f of value.files){if(!hashPattern.test(f.sha256)||!integer(f.size,0,maxFile))fail('文件校验信息无效');total+=f.size}
@@ -90,10 +91,27 @@ const ImageRightUpdate=(()=>{
   }
   return out;
  }
+ // 版本专属 ZIP 不随 main 的滚动最新版变化，避免清单与包命中不同 CDN 缓存。
+ function archiveURL(release,legacy=false){
+  validateRelease(release);
+  const file=!legacy&&release.archive?release.archive:'ImageRight.zip';
+  return root+file+'?v='+release.version+'&sha='+release.sha256+'&t='+Date.now()+'-'+crypto.randomUUID();
+ }
  async function packageFiles(release){
-  const bytes=await fetchBytes(root+'ImageRight.zip?t='+Date.now(),maxArchive,true);
-  if(bytes.length!==release.size||await digest(bytes)!==release.sha256)fail('更新包校验失败（发布可能正在同步），请稍后重试');
-  return unpack(bytes,release);
+  validateRelease(release);
+  let reason='';
+  for(let attempt=0;attempt<3;attempt++){
+   if(attempt)await new Promise(resolve=>setTimeout(resolve,attempt*750));
+   let bytes;
+   try{
+    // 仅最后一次可尝试兼容的根目录 ZIP，任何来源都必须匹配 SHA-256。
+    bytes=await fetchBytes(archiveURL(release,attempt===2),maxArchive,true);
+   }catch(e){reason=e.message;continue}
+   const actual=await digest(bytes);
+   if(bytes.length===release.size&&actual===release.sha256)return unpack(bytes,release);
+   reason='应为 '+release.size+' 字节 / '+release.sha256.slice(0,12)+'，实际 '+bytes.length+' 字节 / '+actual.slice(0,12);
+  }
+  fail('更新包未通过校验（已重试 3 次，未修改本地文件）。v'+release.version+'：'+reason+'。请稍后重新检查更新，或下载对应版本 ZIP。');
  }
  let dbPromise;
  function db(){
@@ -201,5 +219,5 @@ const ImageRightUpdate=(()=>{
    fail(e.message+'；已恢复旧版文件');
   }
  }
- return {root,permission,get,put,del,granted,compare,latest,packageFiles,verifyDirectory,probeWritable,install,recover,validateRelease,unpack,digest};
+ return {root,permission,get,put,del,granted,compare,latest,archiveURL,packageFiles,verifyDirectory,probeWritable,install,recover,validateRelease,unpack,digest};
 })();
