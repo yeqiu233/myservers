@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.3/ImageRight.zip",
-  "version": "1.6.3",
-  "size": 42058,
-  "sha256": "bcdda5cb182d207ae547d2b806153cd2aa1a5a769725b769360a09e0caf754b0",
+  "archive": "updates/v1.6.4/ImageRight.zip",
+  "version": "1.6.4",
+  "size": 44537,
+  "sha256": "3593ca9ca150eafbd411de3f1dfcf4291a23ff3b890378367bc72dfb9e2b3614",
   "files": [
     {
       "name": "hls-core.js",
@@ -18,7 +18,7 @@
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "48bc631d7bafa343f7a40e1ba6bedf50c16e4bf0d404353a63cd69df6706fbb8"
+      "sha256": "437a1b925cc3acbebe33592e81f8f283ded4fcdbdc41191bc25285e29d208b21"
     },
     {
       "name": "popup.html",
@@ -27,8 +27,8 @@
     },
     {
       "name": "popup.js",
-      "size": 4398,
-      "sha256": "99dc61c45bde1bc6c8e7a64bf6eb3c2b6e1e5d73544ac18472db18220da07303"
+      "size": 4342,
+      "sha256": "fe911e14e1f9d1f71088800bd757b1aeb1bdebffa63cfa7d53234da51578a40f"
     },
     {
       "name": "release-files.json",
@@ -42,23 +42,23 @@
     },
     {
       "name": "update-core.js",
-      "size": 17629,
-      "sha256": "8cf6392510f827e90ad1d72c6a412b375a473466759a7736d184e388f55f4e59"
+      "size": 20753,
+      "sha256": "79021ff584d8581d8e6a581944c1a5cd81d79629900f408f7612fede1ed80328"
     },
     {
       "name": "update-worker.js",
-      "size": 7725,
-      "sha256": "317313e89c3e2f025655eca9dc70474c7cd56e0dd96739176e2bb2fc4e1c9b6c"
+      "size": 8744,
+      "sha256": "9d189ddf3bfabb335ac6430761507db2a1ac795133f8a7e18e54bf5274d682b3"
     },
     {
       "name": "updater.html",
-      "size": 3148,
-      "sha256": "a69e30192cf05024112bc551c2a5d8a889946fabf517d8034400581727c8ad40"
+      "size": 5151,
+      "sha256": "3050eef278348f8bb72660c6c88c02185355f21568068b1f25d21a9bbae6b2ed"
     },
     {
       "name": "updater.js",
-      "size": 5722,
-      "sha256": "9099872c5efe5bdb11d93342688141424101c0debf9ae3794efa63796fbe9f77"
+      "size": 7791,
+      "sha256": "5ae8476e7723314ccc6e72ddd7fbf1bb2f5740fdcfa70f59fc32b14d44831516"
     },
     {
       "name": "video-download.html",

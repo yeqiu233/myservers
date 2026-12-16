@@ -1,6 +1,6 @@
 // 所有安装操作在扩展后台串行执行，关闭弹窗不会中断更新。
 (()=>{
- const U=ImageRightUpdate,alarmName='image-right-auto-update',period=2,current=chrome.runtime.getManifest().version;
+ const U=ImageRightUpdate,alarmName='image-right-auto-update',current=chrome.runtime.getManifest().version;
  let busy=false,reloading=false,automaticBusy=false,checkTask=null,lastCheck=null;
  async function status(text,extra={}){
   await chrome.storage.local.set({updateStatus:{text,time:Date.now(),...extra}});
@@ -12,6 +12,8 @@
  }
  async function schedule(){
   // 自动检测与自动安装分开：关闭自动安装仍可获得版本提示。
+  const {minutes:period}=await U.settings();
+  if(period===0){await chrome.alarms.clear(alarmName);return}
   const alarm=await chrome.alarms.get(alarmName);
   if(!alarm||alarm.periodInMinutes!==period)await chrome.alarms.create(alarmName,{delayInMinutes:period,periodInMinutes:period});
  }
@@ -35,14 +37,16 @@
   }catch{}
  }
  async function remembered(){
-  if(lastCheck)return lastCheck;
+  const settingsKey=U.settingsKey(await U.settings());
+  if(lastCheck?.settingsKey===settingsKey)return lastCheck;
+  lastCheck=null;
   try{
    const {updateLastCheck}=await chrome.storage.session.get('updateLastCheck');
-   if(lastCheck)return lastCheck;
-   if(updateLastCheck?.release&&Date.now()-updateLastCheck.info.checkedAt<300000){
+   if(lastCheck?.settingsKey===settingsKey)return lastCheck;
+   if(updateLastCheck?.settingsKey===settingsKey&&updateLastCheck.release&&Date.now()-updateLastCheck.info.checkedAt<300000){
     U.validateRelease(updateLastCheck.release);
     const delta=U.compare(updateLastCheck.release.version,current);
-    lastCheck={release:updateLastCheck.release,info:{...updateLastCheck.info,latest:updateLastCheck.release.version,available:delta>0,stale:delta<0}};
+    lastCheck={settingsKey,release:updateLastCheck.release,info:{...updateLastCheck.info,latest:updateLastCheck.release.version,available:delta>0,stale:delta<0}};
    }
   }catch{}
   return lastCheck;
@@ -57,9 +61,10 @@
   }
   if(checkTask)return checkTask;
   checkTask=(async()=>{
-   const release=await U.latest(),delta=U.compare(release.version,current);
+   const config=await U.settings(),settingsKey=U.settingsKey(config);
+   const release=await U.latest(config),delta=U.compare(release.version,current);
    const info={latest:release.version,available:delta>0,stale:delta<0,source:release.source||'Raw',checkedAt:Date.now()};
-   lastCheck={release,info};
+   lastCheck={settingsKey,release,info};
    try{await chrome.storage.session.set({updateLastCheck:lastCheck})}catch{}
    await chrome.storage.local.set({updateCheckResult:info});
    await setCheckBadge(info);
@@ -68,7 +73,7 @@
   return checkTask;
  }
  async function check(passive=false){return (await checked(passive)).info}
- async function install(expected,automatic=false,validatedRelease=null){
+ async function install(expected,automatic=false,validatedCheck=null){
   return exclusive(async()=>{
    if(await recoverIfNeeded())return {reloading:true};
    const dir=await U.get('directory');
@@ -76,7 +81,8 @@
    // 用户确认过的版本使用同一份已校验清单，避免安装时被旧 CDN 清单覆盖。
    const previous=await remembered();
    const recent=previous&&Date.now()-previous.info.checkedAt<300000&&previous.release.version===expected?previous.release:null;
-   const release=validatedRelease||recent||(await checked()).release;
+   if(automatic&&validatedCheck?.settingsKey!==U.settingsKey(await U.settings()))return {skipped:true};
+   const release=validatedCheck?.release||recent||(await checked()).release;
    U.validateRelease(release);
    if(U.compare(release.version,current)<=0){await status('当前版本不低于检测到的版本');return {latest:current,available:false}}
    if(!automatic&&expected!==release.version)throw Error('检测到发布版本已变化，请重新检查更新后确认');
@@ -87,11 +93,12 @@
    return {latest:version,reloading:true};
   });
  }
- async function automatic(){
+ async function automatic(force=false){
   if(busy||reloading||automaticBusy)return;
   automaticBusy=true;
   try{
    if(await U.get('journal')){await exclusive(recoverIfNeeded);return}
+   if(!force&&(await U.settings()).minutes===0)return;
    const found=await checked();
    if(!found.info.available)return;
    const {autoUpdate}=await chrome.storage.local.get('autoUpdate');
@@ -100,7 +107,7 @@
    if(!await U.granted(dir)){
     await status('发现 v'+found.release.version+'，自动安装暂停：请重新授权安装目录');return;
    }
-   await install(null,true,found.release);
+   await install(null,true,found);
   }catch(e){await status('自动更新检查暂未完成：'+e.message)}
   finally{automaticBusy=false}
  }
@@ -127,10 +134,20 @@
    await U.del('directory');await U.del('candidate');await chrome.storage.local.set({autoUpdate:false});await schedule();
    await status('已解除安装目录授权');return {};
   });
+  else if(admin&&msg?.type==='updateSettings')task=exclusive(async()=>{
+   const config=U.normalizeSettings(msg.settings,true);
+   // 等正在检查的请求结束，再切换代理与周期，避免旧线路覆盖新设置。
+   if(checkTask)await checkTask.catch(()=>{});
+   await chrome.storage.local.set({updateSettings:config});
+   lastCheck=null;
+   try{await chrome.storage.session.remove('updateLastCheck')}catch{}
+   await schedule();
+   return {settings:config};
+  });
   else if(admin&&msg?.type==='updateAuto')task=exclusive(async()=>{
    if(msg.enabled===true&&!await U.granted(await U.get('directory')))throw Error('请先授权实际安装目录');
    await chrome.storage.local.set({autoUpdate:msg.enabled===true});await schedule();
-   if(msg.enabled===true)setTimeout(()=>automatic().catch(()=>{}),0);
+   if(msg.enabled===true)setTimeout(()=>automatic(true).catch(()=>{}),0);
    return {autoUpdate:msg.enabled===true};
   });
   else if(admin&&msg?.type==='updateInstall'&&typeof msg.version==='string')task=install(msg.version);

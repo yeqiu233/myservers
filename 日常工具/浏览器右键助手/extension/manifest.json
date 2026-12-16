@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "图片右键助手",
-  "version": "1.6.3",
+  "version": "1.6.4",
   "description": "右键查看、复制或下载网页图片和视频，并在支持的购物网站识别商品 ID。",
   "permissions": [
     "contextMenus",

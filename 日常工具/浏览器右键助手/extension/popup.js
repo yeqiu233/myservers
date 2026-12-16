@@ -8,7 +8,7 @@ async function checkVersion(passive=false){
   const r=await chrome.runtime.sendMessage({type:'updateCheck',passive});
   if(!r?.ok)throw Error(r?.error||'检查失败');
   if(r.available)msg.textContent='发现 v'+r.latest+'，点击更新管理直接安装。';
-  else if(!passive)msg.textContent=r.stale?'远程返回较旧版本 v'+r.latest+'，请稍后重试。':r.source==='Raw'?'备用线路暂未发现新版本。':'当前已是最新版本。';
+  else if(!passive)msg.textContent=r.stale?'远程返回较旧版本 v'+r.latest+'，请稍后重试。':'当前已是最新版本。';
  }catch(e){if(!passive)msg.textContent='检查失败：'+e.message}
  finally{button.disabled=false}
 }

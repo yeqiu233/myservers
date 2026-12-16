@@ -2,7 +2,28 @@
 const ImageRightUpdate=(()=>{
  const root='https://raw.githubusercontent.com/yeqiu233/myservers/main/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/';
  const apiRoot='https://api.github.com/repos/yeqiu233/myservers/contents/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/';
- let apiPauseUntil=0,latestTask=null;
+ const defaultSettings=Object.freeze({minutes:2,proxyEnabled:true,proxy:'https://gh-proxy.com'});
+ const pendingChecks=new Map(),apiPauses=new Map();
+ function normalizeSettings(value={},strict=false){
+  value=value||{};
+  const minutes=value.minutes??defaultSettings.minutes;
+  const proxyEnabled=value.proxyEnabled??defaultSettings.proxyEnabled;
+  let proxy=value.proxy??defaultSettings.proxy;
+  try{
+   if(!Number.isInteger(minutes)||minutes<0||minutes>1440||typeof proxyEnabled!=='boolean')fail('检测周期应为 0–1440 的整数分钟');
+   if(typeof proxy!=='string'||!proxy.trim()||proxy.length>512)fail('请填写有效的 HTTPS 代理地址');
+   const u=new URL(proxy.trim());
+   if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash||!u.hostname||/\s/.test(proxy.trim()))fail('代理需为 HTTPS 地址，不含用户名、密码、查询参数或片段');
+   proxy=u.href.replace(/\/+$/,'');
+   return {minutes,proxyEnabled,proxy};
+  }catch(e){if(strict)fail(e.message==='Invalid URL'?'请填写有效的 HTTPS 代理地址':e.message);return {...defaultSettings}}
+ }
+ async function settings(){
+  try{const {updateSettings}=await chrome.storage.local.get('updateSettings');return normalizeSettings(updateSettings)}catch{return {...defaultSettings}}
+ }
+ const settingsKey=s=>JSON.stringify(s);
+ function proxyURL(config,url){return config.proxy+'/'+url}
+
  const maxArchive=8*1024*1024,maxFile=4*1024*1024,maxTotal=16*1024*1024,maxFiles=64;
  const names=/^[a-z0-9][a-z0-9_.-]{0,95}\.(?:js|json|html|css|png|jpe?g|webp|svg|ico|txt)$/i;
  const hashPattern=/^[a-f0-9]{64}$/;
@@ -45,7 +66,8 @@ const ImageRightUpdate=(()=>{
   const out=new Uint8Array(size);let pos=0;for(const p of parts){out.set(p,pos);pos+=p.length}return out;
  }
  async function fetchBytes(url,limit,remote=false,options={}){
-  const res=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',headers:options.headers,signal:AbortSignal.timeout(options.timeout||20000)});
+  const res=await fetch(url,{cache:'no-store',credentials:'omit',redirect:options.proxy?'follow':'error',headers:options.headers,signal:AbortSignal.timeout(options.timeout||20000)});
+  if(options.proxy&&res.url&&!res.url.startsWith('https://'))fail('代理返回非 HTTPS 地址');
   if(!res.ok||!res.body){
    const error=new Error(remote?'GitHub 更新文件访问失败（HTTP '+res.status+'）':'无法读取当前扩展文件');
    error.status=res.status;error.retryAfter=res.headers.get('Retry-After');error.rateReset=res.headers.get('X-RateLimit-Reset');throw error;
@@ -54,21 +76,32 @@ const ImageRightUpdate=(()=>{
   return limited(res.body,limit);
  }
  function nonce(){return Date.now()+'-'+crypto.randomUUID()}
- async function pauseAPI(error){
+ async function pauseAPI(error,route){
   if(error.status!==403&&error.status!==429)return;
   const now=Date.now(),seconds=Number(error.retryAfter),reset=Number(error.rateReset)*1000;
   const requested=seconds>0?now+seconds*1000:reset>now?reset:now+120000;
-  apiPauseUntil=Math.min(now+3600000,Math.max(now+60000,requested));
-  try{await chrome.storage.session.set({updateApiPauseUntil:apiPauseUntil})}catch{}
- }
- async function apiBytes(file,limit,timeout=7000){
-  // 只访问固定仓库的更新清单或经校验的版本专属 ZIP，无需登录或 Token。
-  if(file!=='update.json'&&file!=='ImageRight.zip'&&!/^updates\/v\d{1,5}(?:\.\d{1,5}){1,3}\/ImageRight\.zip$/.test(file))fail('更新文件路径无效');
-  try{const state=await chrome.storage.session.get('updateApiPauseUntil');apiPauseUntil=Math.max(apiPauseUntil,Number(state.updateApiPauseUntil)||0)}catch{}
-  if(Date.now()<apiPauseUntil)fail('GitHub API 暂时限流');
+  const until=Math.min(now+3600000,Math.max(now+60000,requested));
+  apiPauses.set(route,until);
   try{
-   const bytes=await fetchBytes(apiRoot+file+'?ref=main&t='+nonce(),Math.ceil(limit*1.5)+4096,true,{timeout,headers:{Accept:'application/vnd.github.raw+json','Cache-Control':'no-cache'}});
-   // 兼容返回普通 JSON/Base64 的 API 代理，同时继续验证文件实际长度和 SHA-256。
+   if(route==='direct')await chrome.storage.session.set({updateApiPauseUntil:until});
+   else await chrome.storage.session.set({updateProxyApiPause:{route,until}});
+  }catch{}
+ }
+ async function apiBytes(file,limit,timeout=7000,config=null){
+  if(file!=='update.json'&&file!=='ImageRight.zip'&&!/^updates\/v\d{1,5}(?:\.\d{1,5}){1,3}\/ImageRight\.zip$/.test(file))fail('更新文件路径无效');
+  const route=config?config.proxy:'direct';
+  try{
+   const key=config?'updateProxyApiPause':'updateApiPauseUntil';
+   const state=await chrome.storage.session.get(key);
+   const stored=config?(state[key]?.route===route?state[key].until:0):state[key];
+   apiPauses.set(route,Math.max(apiPauses.get(route)||0,Number(stored)||0));
+  }catch{}
+  if(Date.now()<(apiPauses.get(route)||0))fail('GitHub API 暂时限流');
+  try{
+   let url=apiRoot+file+'?ref=main&t='+nonce();
+   if(config)url=proxyURL(config,url);
+   const bytes=await fetchBytes(url,Math.ceil(limit*1.5)+4096,true,{proxy:!!config,timeout,headers:{Accept:'application/vnd.github.raw+json','Cache-Control':'no-cache'}});
+   // 兼容返回普通 JSON/Base64 的 API 代理。
    if(bytes[0]===123){
     let obj;try{obj=JSON.parse(decoder.decode(bytes))}catch{}
     if(obj?.encoding==='base64'&&typeof obj.content==='string'){
@@ -79,23 +112,36 @@ const ImageRightUpdate=(()=>{
    }
    if(bytes.length>limit)fail('文件超过大小限制');
    return bytes;
-  }catch(e){await pauseAPI(e);throw e}
+  }catch(e){await pauseAPI(e,route);throw e}
  }
- async function fetchLatest(){
-  // REST API 与 Raw CDN 并行取清单，选有效且版本号较新的响应；Raw 缓存落后也能发现更新。
-  const [api,raw]=await Promise.allSettled([
-   apiBytes('update.json',128*1024).then(b=>validateRelease(parseJSON(b))),
-   fetchBytes(root+'update.json?t='+nonce(),128*1024,true,{timeout:7000,headers:{'Cache-Control':'no-cache'}}).then(b=>validateRelease(parseJSON(b)))
-  ]);
-  if(api.status!=='fulfilled'&&raw.status!=='fulfilled')fail('无法检查 GitHub 更新：'+(api.reason?.message||'API 不可用')+'；'+(raw.reason?.message||'Raw 不可用'));
-  const useAPI=api.status==='fulfilled'&&(raw.status!=='fulfilled'||compare(api.value.version,raw.value.version)>=0);
-  const value=useAPI?api.value:raw.value;
-  return {...value,source:useAPI?'API':'Raw',checkedAt:Date.now()};
+ function rawMeta(config=null){
+  const url=root+'update.json?t='+nonce();
+  return fetchBytes(config?proxyURL(config,url):url,128*1024,true,{proxy:!!config,timeout:7000,headers:{'Cache-Control':'no-cache'}});
  }
- function latest(){
-  // 合并同一时刻的多个手动/自动检查，不缓存用户主动检查的结果。
-  if(!latestTask)latestTask=fetchLatest().finally(()=>{latestTask=null});
-  return latestTask;
+ function sameRelease(a,b){
+  return a.version===b.version&&a.sha256===b.sha256&&a.size===b.size&&a.archive===b.archive&&
+   a.files.length===b.files.length&&a.files.every(f=>b.files.some(g=>f.name===g.name&&f.size===g.size&&f.sha256===g.sha256));
+ }
+ async function fetchLatest(config){
+  // 代理优先；并行官方线路避免代理缓存过期或不可用。比较所有有效版本。
+  const routes=[];
+  if(config.proxyEnabled)routes.push(['代理 API',true,()=>apiBytes('update.json',128*1024,7000,config)],['代理 Raw',true,()=>rawMeta(config)]);
+  routes.push(['API',false,()=>apiBytes('update.json',128*1024)],['Raw',false,()=>rawMeta()]);
+  const results=await Promise.allSettled(routes.map(async ([source,proxied,load])=>({...validateRelease(parseJSON(await load())),source,proxied})));
+  const valid=results.filter(r=>r.status==='fulfilled').map(r=>r.value);
+  if(!valid.length)fail('无法检查更新：'+results.map((r,i)=>routes[i][0]+' '+(r.reason?.message||'不可用')).join('；'));
+  valid.sort((a,b)=>compare(b.version,a.version));
+  const newest=valid[0].version,same=valid.filter(v=>compare(v.version,newest)===0);
+  const direct=same.find(v=>!v.proxied),proxy=same.find(v=>v.proxied);
+  // 同版清单不一致时，以可访问的官方来源为准；代理包仍必须匹配该清单。
+  const value=proxy&&(!direct||sameRelease(proxy,direct))?proxy:direct||proxy;
+  return {...value,checkedAt:Date.now()};
+ }
+ async function latest(config=null){
+  config=config||await settings();
+  const key=settingsKey(config);
+  if(!pendingChecks.has(key))pendingChecks.set(key,fetchLatest(config).finally(()=>pendingChecks.delete(key)));
+  return pendingChecks.get(key);
  }
  // ZIP 只接受普通、单卷、未加密、平铺文件，拒绝路径穿越、重复名、异常长度和 ZIP64。
  async function unpack(bytes,release){
@@ -143,21 +189,29 @@ const ImageRightUpdate=(()=>{
   const file=!legacy&&release.archive?release.archive:'ImageRight.zip';
   return root+file+'?v='+release.version+'&sha='+release.sha256+'&t='+Date.now()+'-'+crypto.randomUUID();
  }
- async function packageFiles(release){
-  validateRelease(release);
-  let reason='';
-  for(let attempt=0;attempt<3;attempt++){
-   if(attempt)await new Promise(resolve=>setTimeout(resolve,attempt*750));
-   let bytes;
-   try{
-    // 仅最后一次可尝试兼容的根目录 ZIP，任何来源都必须匹配 SHA-256。
-    bytes=attempt===1?await apiBytes(release.archive||'ImageRight.zip',maxArchive,20000):await fetchBytes(archiveURL(release,attempt===2),maxArchive,true);
-   }catch(e){reason=e.message;continue}
-   const actual=await digest(bytes);
-   if(bytes.length===release.size&&actual===release.sha256)return unpack(bytes,release);
-   reason='应为 '+release.size+' 字节 / '+release.sha256.slice(0,12)+'，实际 '+bytes.length+' 字节 / '+actual.slice(0,12);
+ async function downloadArchive(release,config=null){
+  validateRelease(release);config=config||await settings();
+  const file=release.archive||'ImageRight.zip',routes=[];
+  const raw=(legacy,proxy)=>fetchBytes(proxy?proxyURL(config,archiveURL(release,legacy)):archiveURL(release,legacy),maxArchive,true,{proxy,timeout:12000});
+  if(config.proxyEnabled)routes.push(['代理 Raw',()=>raw(false,true)],['代理 API',()=>apiBytes(file,maxArchive,12000,config)]);
+  routes.push(['Raw',()=>raw(false,false)],['API',()=>apiBytes(file,maxArchive,12000)]);
+  if(release.archive){
+   if(config.proxyEnabled)routes.push(['代理兼容包',()=>raw(true,true)]);
+   routes.push(['Raw 兼容包',()=>raw(true,false)]);
   }
-  fail('更新包未通过校验（已重试 3 次，未修改本地文件）。v'+release.version+'：'+reason+'。请稍后重新检查更新，或下载对应版本 ZIP。');
+  let reason='';
+  for(const [source,load] of routes){
+   try{
+    const bytes=await load(),actual=await digest(bytes);
+    if(bytes.length===release.size&&actual===release.sha256)return {bytes,source};
+    reason=source+'：应为 '+release.size+' 字节 / '+release.sha256.slice(0,12)+'，实际 '+bytes.length+' 字节 / '+actual.slice(0,12);
+   }catch(e){reason=source+'：'+e.message}
+  }
+  fail('更新包未通过校验（已尝试 '+routes.length+' 条线路，未修改本地文件）。v'+release.version+'：'+reason+'。请检查代理或稍后重新检查更新。');
+ }
+ async function packageFiles(release){
+  const {bytes}=await downloadArchive(release);
+  return unpack(bytes,release);
  }
  let dbPromise;
  function db(){
@@ -265,5 +319,5 @@ const ImageRightUpdate=(()=>{
    fail(e.message+'；已恢复旧版文件');
   }
  }
- return {root,permission,get,put,del,granted,compare,latest,archiveURL,packageFiles,verifyDirectory,probeWritable,install,recover,validateRelease,unpack,digest};
+ return {root,permission,get,put,del,granted,compare,latest,archiveURL,downloadArchive,packageFiles,defaultSettings,settings,settingsKey,normalizeSettings,verifyDirectory,probeWritable,install,recover,validateRelease,unpack,digest};
 })();

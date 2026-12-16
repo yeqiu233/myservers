@@ -1,6 +1,6 @@
 (()=>{
  const U=ImageRightUpdate,$=id=>document.getElementById(id),version=chrome.runtime.getManifest().version;
- let busy=false,authorized=false,pending=false,latestVersion='',reloading=false,storedDir=null,pendingDir=null;
+ let busy=false,authorized=false,pending=false,latestVersion='',reloading=false,storedDir=null,pendingDir=null,settingsLoaded=false;
  $('version').textContent='当前 v'+version;
  function message(id,text,warning=false){$(id).textContent=text;$(id).classList.toggle('warning',warning)}
  function controls(){
@@ -10,6 +10,8 @@
   $('check').disabled=busy||reloading;$('download').disabled=busy||reloading;
   $('install').disabled=busy||reloading||pending||!authorized||!latestVersion||U.compare(latestVersion,version)<=0;
   $('auto').disabled=busy||reloading||!authorized||pending;
+  for(const id of ['interval','proxyEnabled','resetUpdate','saveUpdate'])$(id).disabled=busy||reloading||!settingsLoaded;
+  $('proxyAddress').disabled=busy||reloading||!settingsLoaded||!$('proxyEnabled').checked;
  }
  async function send(type,extra={}){
   const r=await chrome.runtime.sendMessage({type,...extra});
@@ -27,8 +29,25 @@
   const state=await chrome.storage.local.get(['autoUpdate','updateStatus']);
   $('auto').checked=state.autoUpdate===true;
   showStatus(state.updateStatus);
+  if(!settingsLoaded){fillSettings(await U.settings());settingsLoaded=true;}
   controls();
  }
+ function fillSettings(config){
+  $('interval').value=config.minutes;
+  $('proxyAddress').value=config.proxy;
+  $('proxyEnabled').checked=config.proxyEnabled;
+ }
+ $('proxyEnabled').onchange=()=>{controls();message('settingsMsg','修改后请保存')};
+ for(const id of ['interval','proxyAddress'])$(id).oninput=()=>message('settingsMsg','修改后请保存');
+ $('resetUpdate').onclick=()=>{fillSettings(U.defaultSettings);controls();message('settingsMsg','已恢复默认值，请保存')};
+ $('saveUpdate').onclick=()=>run(async()=>{
+  if($('interval').value.trim()==='')throw Error('请输入检测周期');
+  const config=U.normalizeSettings({minutes:Number($('interval').value),proxyEnabled:$('proxyEnabled').checked,proxy:$('proxyAddress').value},true);
+  const r=await send('updateSettings',{settings:config});
+  fillSettings(r.settings);message('settingsMsg','已保存，立即生效');
+  latestVersion='';$('latest').textContent='';$('checkSource').hidden=true;controls();
+  try{await check(false)}catch(e){message('checkMsg','检查失败：'+e.message,true)}
+ },'settingsMsg');
  function showStatus(s){
   if(s?.target&&s.target!==version&&U.compare(s.target,version)>0&&!reloading){
    message('lastStatus','文件已写入 v'+s.target+'，但当前仍是 v'+version+'。如果重新加载后仍不变，请确认授权的是实际安装目录。',true);
@@ -65,13 +84,15 @@
  function applyCheckResult(r){
   latestVersion=r.latest;
   $('latest').textContent='最新 v'+r.latest;
+  $('checkSource').hidden=!r.source;
+  $('checkSource').textContent=r.source?'检测线路：'+(r.source.startsWith('代理')?r.source:'GitHub '+r.source):'';
   if(r.available)message('checkMsg',authorized?'发现新版本，可直接安装。':'发现新版本，请先授权安装目录，或下载 ZIP。');
   else if(r.stale)message('checkMsg','远程线路返回较旧版本，可能正在同步，请稍后重新检查。',true);
-  else message('checkMsg',r.source==='Raw'?'备用线路暂未发现更新。':'当前已是最新版本。');
+  else message('checkMsg','当前已是最新版本。');
   controls();
  }
  async function check(passive=false){
-  message('checkMsg','正在检查 GitHub 更新…');
+  message('checkMsg','正在检查更新…');
   applyCheckResult(await send('updateCheck',{passive}));
  }
  $('check').onclick=()=>run(()=>check(false));
@@ -82,10 +103,16 @@
  });
  $('auto').onchange=e=>{const enabled=e.target.checked;run(async()=>{await send('updateAuto',{enabled});message('checkMsg',enabled?'已开启自动安装更新。':'已关闭自动安装更新。')})};
  $('download').onclick=()=>run(async()=>{
-  let url=U.root+'ImageRight.zip?t='+Date.now();
-  try{url=U.archiveURL(await U.latest())}catch{}
-  await chrome.downloads.download({url,filename:'ImageRight.zip',conflictAction:'uniquify'});
-  message('checkMsg','已开始下载，请解压覆盖安装目录并重新加载。');
+  message('checkMsg','正在获取并校验最新版 ZIP…');
+  const release=await U.latest(),{bytes,source}=await U.downloadArchive(release);
+  const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'}));
+  try{
+   const id=await chrome.downloads.download({url,filename:'ImageRight.zip',conflictAction:'uniquify'});
+   const releaseURL=delta=>{if(delta.id===id&&delta.state?.current&&delta.state.current!=='in_progress'){chrome.downloads.onChanged.removeListener(releaseURL);URL.revokeObjectURL(url)}};
+   chrome.downloads.onChanged.addListener(releaseURL);
+   setTimeout(()=>{chrome.downloads.onChanged.removeListener(releaseURL);URL.revokeObjectURL(url)},120000);
+  }catch(e){URL.revokeObjectURL(url);throw e}
+  message('checkMsg','已通过 '+source+' 下载 v'+release.version+'，请解压覆盖安装目录并重新加载。');
  });
  chrome.storage.onChanged.addListener((changes,area)=>{
   if(area!=='local')return;
