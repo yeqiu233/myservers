@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "图片右键助手",
-  "version": "1.5.9",
-  "description": "右键打开、复制或下载网页图片，并在支持的购物网站识别商品 ID。按住 Shift 右键可尝试恢复系统菜单。",
+  "version": "1.6.0",
+  "description": "右键查看、复制或下载网页图片和视频，并在支持的购物网站识别商品 ID。",
   "permissions": [
     "contextMenus",
     "downloads",

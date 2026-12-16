@@ -1,34 +1,39 @@
 {
   "schema": 1,
-  "archive": "updates/v1.5.9/ImageRight.zip",
-  "version": "1.5.9",
-  "size": 26015,
-  "sha256": "655a5c724b6de8ff2cb49be1a850e80d7353ef7b3eee7c99e579fc55ea55dde8",
+  "archive": "updates/v1.6.0/ImageRight.zip",
+  "version": "1.6.0",
+  "size": 38959,
+  "sha256": "06239e5d7717a41c93ca1cb7b605ed716cb7d20c89ffa535c7474b9cf9234bb9",
   "files": [
     {
+      "name": "hls-core.js",
+      "size": 5124,
+      "sha256": "0cfe0b68d8c01f3535f95deb4c20cb6d521dbb352ef9fe81bb28b0859a582613"
+    },
+    {
       "name": "image.js",
-      "size": 11503,
-      "sha256": "49474b35c01d8334672f1ba67d0507d725fe811a1a47940824ff0814e56d0c84"
+      "size": 11850,
+      "sha256": "e985d887fc8a649cec19980d978eeebe6e60c7efab2d6e23c7b52ac0bb3cf112"
     },
     {
       "name": "manifest.json",
-      "size": 613,
-      "sha256": "8b035f73a899651873ea29588af483550c6f65075b5c6969c600e6dc03391bb7"
+      "size": 573,
+      "sha256": "993d82e299293605462dfa8ab20e19cfa81b7fba49dbbc476a7256dde5251307"
     },
     {
       "name": "popup.html",
-      "size": 4310,
-      "sha256": "3046baeb3ea85bef5749606a0d6b85e6715e4bb6645b8f9e3a231e7573805d3e"
+      "size": 4591,
+      "sha256": "bca5a2ea449eccce0497953e3e19e2d2ae4b4975d12cfafe3d9f00f101e3b104"
     },
     {
       "name": "popup.js",
-      "size": 3265,
-      "sha256": "656ef3855a1b02fdf650d1bb040d787d8b4351b5d2578713937469ad0f35181f"
+      "size": 3887,
+      "sha256": "bb3acb73dbd01ecfe5b017de77859aa0f7e056900acddab0dd8be955dbee429a"
     },
     {
       "name": "release-files.json",
-      "size": 195,
-      "sha256": "aeb13b8400803623c870c8b6fbf39664cdbc91c0cfb6f3277c71608d5d334003"
+      "size": 274,
+      "sha256": "d4982b4e948a2d31326490f1221b9c1c94660290f3b216e0c04f43b22d25f199"
     },
     {
       "name": "sites.js",
@@ -56,9 +61,24 @@
       "sha256": "041af776dd0fecac50cce8efd175008e49331711f793e7499fcaf3786826c4d6"
     },
     {
+      "name": "video-download.html",
+      "size": 1588,
+      "sha256": "22a2ec01deb97d5e6c24d6e7e106afb5c477d0a0a8ddba4cf3bce7d8a365a66a"
+    },
+    {
+      "name": "video-download.js",
+      "size": 2807,
+      "sha256": "f04ca7323aa6be38db5fc2cc6e14c170899b9056f327ef2478f94d8126958378"
+    },
+    {
+      "name": "video.js",
+      "size": 13082,
+      "sha256": "f7da44647b151e617e478c1eb585cb724c0376a7ca77548ac2c5acab0e5af0ef"
+    },
+    {
       "name": "worker.js",
-      "size": 5692,
-      "sha256": "4d5363c582cd643a3537c36f731e1af4d7a407fc2c41eb88e84c701bc458f759"
+      "size": 10941,
+      "sha256": "22aae8c9cf9491697a9176c63e09c2d3e290d2f88aac287b13d22a2acaf7ec03"
     }
   ]
 }

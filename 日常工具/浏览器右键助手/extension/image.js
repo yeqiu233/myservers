@@ -97,7 +97,12 @@ function previewAtPointer(e){
 // 在进入商品卡片时预更新原生菜单；不在每个 mousemove 中遍历 DOM。
 if(shopPlatform(location.hostname)){
  window.addEventListener('pointerover',previewAtPointer,true);
- window.addEventListener('pointerdown',e=>{if(e.button===2)previewAtPointer(e);},true);
+ window.addEventListener('pointerdown',e=>{
+   if(!active||e.button!==2)return;
+   // 视频播放器的捕获监听可能阻止后续 contextmenu；提前保留本次卡片上下文。
+   lastProductContext=productContext(e);
+   publishProductPreview(lastProductContext);
+ },true);
  publishProductPreview(readProductPreview());
  // 初次加载和 BFCache 恢复时同步详情页的 ID。
  window.addEventListener('pageshow',()=>publishProductPreview(readProductPreview(),true));
@@ -151,6 +156,7 @@ function note(msg,url){
  const t=document.createElement('textarea');t.value=url;t.readOnly=true;d.append(t);t.select();
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+ if(msg.action?.startsWith("video"))return;
  if(msg.action==="getProductPreview"){reply(active&&shopPlatform(location.hostname)?readProductPreview():{});return;}
  if(msg.action==="getProductContext"){reply(active&&shopPlatform(location.hostname)&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;
@@ -207,6 +213,7 @@ function handle(action,src,error){
  if(action!=="hd")return url;
  return original(large)!==large ? original(large) : original(url)!==url ? original(url) : large;
 }
+window.addEventListener("pointerdown",e=>{if(active&&e.button===2)hits=collect(e.clientX,e.clientY)},true);
 window.addEventListener("contextmenu",e=>{
  if(!active)return;
  if(shopPlatform(location.hostname)){

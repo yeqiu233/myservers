@@ -1,4 +1,5 @@
 [
+  "hls-core.js",
   "image.js",
   "manifest.json",
   "popup.html",
@@ -9,5 +10,8 @@
   "update-worker.js",
   "updater.html",
   "updater.js",
+  "video-download.html",
+  "video-download.js",
+  "video.js",
   "worker.js"
 ]

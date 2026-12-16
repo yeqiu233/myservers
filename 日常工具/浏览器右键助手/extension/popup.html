@@ -19,7 +19,7 @@ select,input[type=text]{border:1px solid #dce4e2;background:#fff;border-radius:8
 select{width:100%;height:38px}
 input[type=checkbox]{accent-color:#08745c;width:15px;height:15px;margin:0;flex:none;cursor:pointer}
 #current{background:#eaf6f1;color:#0b6c54;border-radius:8px;padding:9px 11px;margin:0 0 10px;line-height:1.5;font-size:12px}
-#hint{font-size:12px;color:#617873;margin:10px 0 8px}
+#pageVideo{width:100%;height:34px;margin:0 0 9px;border:1px solid #d8eee4;border-radius:8px;background:#e9f5ef;color:#086b52;font-size:12px}#pageVideo[hidden]{display:none}#pageVideo:hover:not(:disabled){background:#d9eee3}#hint{font-size:12px;color:#617873;margin:10px 0 8px}
 form{display:flex;align-items:center;gap:6px}
 form input{flex:1;width:0;height:35px}
 form button{height:35px;white-space:nowrap;border:1px solid #dbe7e3;background:#f7faf8;color:#176c57;border-radius:8px;padding:0 9px;font-size:12px}
@@ -50,6 +50,7 @@ footer{border-top:1px solid #e9eeec;margin-top:13px;padding-top:13px}
 <body>
 <header><h1>图片右键助手</h1><small id="ver"></small></header>
 <p id="current"></p>
+<button id="pageVideo" hidden>下载页面视频</button>
 <select id="mode" aria-label="生效范围"><option value="allow">仅白名单网站</option><option value="all">所有网站</option><option value="deny">所有网站（排除黑名单）</option></select>
 <article id="editor"><p id="hint"></p><form><input type="text" id="host" placeholder="输入域名或网址" aria-label="域名"><button>添加</button><button type="button" id="here">添加当前网站</button></form><main id="rows"></main></article>
 <div class="action-grid settings-actions">

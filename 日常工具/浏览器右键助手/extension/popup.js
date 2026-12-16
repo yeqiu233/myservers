@@ -16,6 +16,20 @@ document.querySelector('#manage').onclick=()=>chrome.tabs.create({url:chrome.run
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
  const url=tab?.url||'',here=/^https?:/.test(url)?domain(url):'';
  let s=await settings();
+ const videoButton=$('pageVideo');
+ if(tab?.id&&enabled(s,url)){
+   chrome.runtime.sendMessage({type:'videoPageAvailable',tabId:tab.id}).then(r=>{videoButton.hidden=!r?.detected}).catch(()=>{});
+   videoButton.onclick=async()=>{
+     videoButton.disabled=true;
+     try{
+       const r=await chrome.runtime.sendMessage({type:'videoPageDownload',tabId:tab.id});
+       if(!r?.ok)throw Error(r?.error||'无法下载视频');
+       if(r.detected)window.close();else msg.textContent='未检测到视频，请先播放后重试。';
+     }catch(e){msg.textContent=e.message}
+     finally{videoButton.disabled=false}
+   };
+ }
+
  function preview(){
   $('current').textContent=here?here+' · '+(enabled(s,url)?'图片功能启用':'停用')+(enabled(s,url)&&shopPlatform(here)?' · 商品 ID 支持':''):'当前页不支持网站管理，可手动输入域名';
  }
