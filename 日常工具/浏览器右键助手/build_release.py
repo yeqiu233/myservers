@@ -7,6 +7,20 @@ import json, re, zipfile
 ROOT = Path(__file__).resolve().parent
 EXT = ROOT / "extension"
 MANIFEST = json.loads((EXT / "manifest.json").read_text(encoding="utf-8"))
+# 常规发布只允许最后一位递增 1，例如 1.6.9 -> 1.6.10；回退功能也必须向前发版。
+def version_parts(value):
+    if not isinstance(value, str) or not re.fullmatch(r"(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)\.(?:0|[1-9]\d*)", value):
+        raise SystemExit("版本号必须为三个非负整数，例如 1.6.10")
+    return tuple(map(int, value.split(".")))
+
+new_version = version_parts(MANIFEST["version"])
+release_path = ROOT / "update.json"
+if release_path.is_file():
+    old_version = version_parts(json.loads(release_path.read_text(encoding="utf-8"))["version"])
+    if new_version != old_version and new_version != (old_version[0], old_version[1], old_version[2] + 1):
+        expected = ".".join(map(str, (old_version[0], old_version[1], old_version[2] + 1)))
+        raise SystemExit(f"常规发布版本只能递增最后一位 +1（应为 {expected}）")
+
 FILES = sorted({p.name for p in EXT.iterdir() if p.is_file()} | {"release-files.json"})
 NAME = re.compile(r"[a-z0-9][a-z0-9_.-]{0,95}\.(?:js|json|html|css|png|jpe?g|webp|svg|ico|txt)", re.I)
 REQUIRED = {"manifest.json", "worker.js", "sites.js", "image.js", "popup.html", "popup.js", "update-core.js", "update-worker.js", "updater.html", "updater.js", "release-files.json"}

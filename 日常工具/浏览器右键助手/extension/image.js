@@ -1,25 +1,45 @@
 (()=>{
-const {original,bestOriginal}=ImageRightGallery;
-let hits=[],active=true,lastGallery=null;
+// 优先取得网站实际提供的大图，对于已知 CDN 的缩放 URL 恢复原图路径。
+function original(src){
+ const u=new URL(src),host=u.hostname;
+ const ali=/(^|\.)(alicdn\.com|taobaocdn\.com|aliyuncs\.com)$/i.test(host);
+ const jd=/(^|\.)360buyimg\.com$/i.test(host);
+ if(!ali&&!jd)return src;
+ // 不改写签名或临时授权地址，避免签名失效；此时使用页面提供的大图地址。
+ const signed=[...u.searchParams.keys()].some(k=>/^(?:signature|sign|ossaccesskeyid|expires|auth_key|token|x-amz-[\w-]+|x-oss-(?!process$)[\w-]+)$/i.test(k));
+ if(signed)return src;
+ let changed=false;
+ if(ali){
+   const path=u.pathname.replace(/(\.(?:jpe?g|png|webp|gif|avif))(?:(?:_(?:\d{1,5}x\d{0,5}|x\d{1,5})(?:xz|xc|c|z)?(?:q\d{1,3})?(?:s\d{1,3})?|_+q\d{1,3})\.(?:jpe?g|png|webp|avif)|_\.(?:webp|avif))+$/i,'$1');
+   if(path!==u.pathname){u.pathname=path;changed=true}
+   // 仅移除纯缩放、质量、格式处理；保留含裁剪、水印等其他处理方式的请求。
+   const process=u.searchParams.get('x-oss-process');
+   if(process&&/^image(?:\/(?:resize|quality|format)(?:,[^/]*)?)+$/i.test(process)){
+     u.searchParams.delete('x-oss-process');changed=true;
+   }
+ }else if(jd){
+   // 京东常见 JFS 尺寸路径：优先站点提供的最大图，而非列表缩略图。
+   const path=u.pathname.replace(/^\/n[012347]\/(?:s(\d{1,5})x(\d{1,5})_)?(jfs\/)/i,(match,w,h,jfs)=>Math.max(Number(w)||0,Number(h)||0)>800?match:'/n0/'+jfs);
+   if(path!==u.pathname){u.pathname=path;changed=true}
+ }
+ return changed?u.href:src;
+}
+function bestOriginal(url,large){
+ return original(large&&large!==url?large:url);
+}
+let hits=[],active=true;
 let lastProductContext={link:'',id:'',page:''};
 let productPreview={id:'',page:''},lastPreviewKey='';
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&changes.sites){
   active=enabled(changes.sites.newValue||defaults(),location.href);
-  if(!active){hits=[];lastGallery=null;lastProductContext={link:'',id:'',page:''};productPreview={id:'',page:''};lastPreviewKey='';}
+  if(!active){hits=[];lastProductContext={link:'',id:'',page:''};productPreview={id:'',page:''};lastPreviewKey='';}
   else if(shopPlatform(location.hostname))publishProductPreview(readProductPreview(),true);
  }
 });
 function absolute(s){
  if(!s||!s.trim())return "";
  try{const u=new URL(s,document.baseURI);return /^https?:$/.test(u.protocol)?u.href:""}catch{return ""}
-}
-function imageSources(el){
- const src=el.currentSrc||el.src;
- const data=el.dataset||{};
- const sets=(el.srcset||data.srcset||data.lazySrcset||"").split(",").map(s=>s.trim().match(/^(\S+)\s+([\d.]+)[wx]$/)).filter(Boolean).sort((a,b)=>Number(b[2])-Number(a[2]));
- const big=[data.zoomImage,data.largeImage,data.big,data.original,data.originalSrc,data.fullSrc,data.hiResSrc,data.origin,sets[0]?.[1],(!absolute(src)||el.naturalWidth<=50)?(data.lazySrc||data.src||data.lazyload||data.imgSrc):null].find(v=>absolute(v));
- return {src,big};
 }
 function collect(x,y){
  const list=[];
@@ -29,7 +49,11 @@ function collect(x,y){
  }
  for(const el of document.elementsFromPoint(x,y)){
    if(el instanceof HTMLImageElement){
-     const {src,big}=imageSources(el);
+     const src=el.currentSrc||el.src;
+     const data=el.dataset||{};
+     const sets=(el.srcset||data.srcset||data.lazySrcset||"").split(",").map(s=>s.trim().match(/^(\S+)\s+([\d.]+)[wx]$/)).filter(Boolean).sort((a,b)=>Number(b[2])-Number(a[2]));
+     const big=[data.zoomImage,data.largeImage,data.big,data.original,data.originalSrc,data.fullSrc,data.hiResSrc,data.origin,sets[0]?.[1],(!absolute(src)||el.naturalWidth<=50)?data.src:null].find(v=>absolute(v));
+
      add(src||big,big);
      if(!absolute(src))add(big);
    }
@@ -37,22 +61,6 @@ function collect(x,y){
  }
  return list;
 }
-// 只根据明确滑块结构或实际切图结果识别；绝不收集卡片里的全部图片。
-const galleryDetector=ImageRightGalleryDetector.create(el=>{
- if(el instanceof HTMLImageElement){
-   const {src,big}=imageSources(el);
-   // 切换 src 后 currentSrc 可能仍是旧图，优先读取本次声明的地址；
-   // 带 srcset 的图片继续使用页面声明的大尺寸地址。
-   if(!el.srcset&&el.src&&el.currentSrc&&el.src!==el.currentSrc&&absolute(el.src))return absolute(el.src);
-   return absolute(big)||absolute(src);
- }
- try{return absolute(getComputedStyle(el).backgroundImage.match(/url\(["']?([^"')]+)["']?\)/)?.[1])}catch{return ''}
-});
-function captureGallery(x,y){return galleryDetector.capture(x,y)}
-function galleryResult(selected){
- return galleryDetector.detect(lastGallery,selected,!!shopPlatform(location.hostname));
-}
-
 function domProductId(path,platform){
  const attrs={
   taobao:['data-item-id','data-itemid','data-item_id','data-product-id','data-productid','data-product_id','data-auction-id','data-auctionid'],
@@ -171,7 +179,6 @@ function note(msg,url){
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(msg.type==="downloadNamePrompt"||msg.action?.startsWith("video"))return;
- if(msg.action==="imageGroup"){if(!active){reply(null);return}galleryResult(msg.src).then(reply,()=>reply(null));return true;}
  if(msg.action==="getProductPreview"){reply(active&&shopPlatform(location.hostname)?readProductPreview():{});return;}
  if(msg.action==="getProductContext"){reply(active&&shopPlatform(location.hostname)&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;
@@ -228,14 +235,14 @@ function handle(action,src,error){
  if(action==="hd"||action==="save")return bestOriginal(url,large);
  return url;
 }
-window.addEventListener("pointerdown",e=>{if(active&&e.button===2){hits=collect(e.clientX,e.clientY);lastGallery=captureGallery(e.clientX,e.clientY)}},true);
+window.addEventListener("pointerdown",e=>{if(active&&e.button===2)hits=collect(e.clientX,e.clientY)},true);
 window.addEventListener("contextmenu",e=>{
  if(!active)return;
  if(shopPlatform(location.hostname)){
    lastProductContext=productContext(e);
    publishProductPreview(lastProductContext);
  }
- hits=collect(e.clientX,e.clientY);lastGallery=captureGallery(e.clientX,e.clientY);
+ hits=collect(e.clientX,e.clientY);
  if(e.shiftKey)e.stopImmediatePropagation();
 },true);
 })();

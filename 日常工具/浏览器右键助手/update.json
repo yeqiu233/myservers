@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.8/ImageRight.zip",
-  "version": "1.6.8",
-  "size": 60233,
-  "sha256": "e34367441960f1cd3dd2f85a32435b3926925ccffdd88e4f7f26185cf1b15179",
+  "archive": "updates/v1.6.9/ImageRight.zip",
+  "version": "1.6.9",
+  "size": 48164,
+  "sha256": "3621b995e1e1a9aa48424278e4901773c0139b850ad610d45875b56eeee85d83",
   "files": [
     {
       "name": "download-name.js",
@@ -11,39 +11,19 @@
       "sha256": "785f2e8334b3983620963bcb970c6f57a403285905bbcc2bf25688f1f08d0a92"
     },
     {
-      "name": "gallery-core.js",
-      "size": 2472,
-      "sha256": "fc7b025382aeb55a7f6983410411849235e897a0bc70ac66e2f099123f5407b9"
-    },
-    {
-      "name": "gallery-detect.js",
-      "size": 15727,
-      "sha256": "e3bb51adf20fcce544678f82aee29f9dc2d204e66097a64d99cde744cb772541"
-    },
-    {
       "name": "hls-core.js",
       "size": 5124,
       "sha256": "0cfe0b68d8c01f3535f95deb4c20cb6d521dbb352ef9fe81bb28b0859a582613"
     },
     {
-      "name": "image-viewer.html",
-      "size": 5486,
-      "sha256": "e3dbf76fa028836a4dc93e14bb684024dc8bb3475cdcdd6723ae651a07d99566"
-    },
-    {
-      "name": "image-viewer.js",
-      "size": 4166,
-      "sha256": "bf23e81f0d91d0c685660b0ce5895837c7c1556cc34293b826421564ca621f57"
-    },
-    {
       "name": "image.js",
-      "size": 12915,
-      "sha256": "aef5f51f4b0b649d55ad6faa969ac9f9dfcd5e0b8a3d61fa32a17b5290df8c2d"
+      "size": 13279,
+      "sha256": "0f7943818b71bb71c69d8acc0b373866afb0f4c52f0e716c3a15c665c724e96a"
     },
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "62bc19e883c358367e5976b2963ff50d08488b1b49bf07a415f8e20e893aa7ea"
+      "sha256": "ae75c04e6701b0345eb1f5a3da04d50045c020c6f5924f62c43e652cf773aaf2"
     },
     {
       "name": "popup.html",
@@ -57,8 +37,8 @@
     },
     {
       "name": "release-files.json",
-      "size": 384,
-      "sha256": "3f84a296a7cba33600e07ba5b8d10fc9884b6844f93d80aa8f2836a32b35806b"
+      "size": 296,
+      "sha256": "4fd3e5a44bd79fdb8b78b093089147b05dbbbc71549479718f9efe99cedb3b6f"
     },
     {
       "name": "sites.js",
@@ -102,8 +82,8 @@
     },
     {
       "name": "worker.js",
-      "size": 18182,
-      "sha256": "552e18a7f5263c3d916560ad5c5535e189678de5bf324218959ab1631d2c3385"
+      "size": 15460,
+      "sha256": "8d7bd0936eb2c7d50585336b53055646a306a7e95d206af9ae2e89537484031e"
     }
   ]
 }
