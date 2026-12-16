@@ -1,8 +1,8 @@
 {
   "schema": 1,
-  "version": "1.5.7",
-  "size": 25720,
-  "sha256": "5dc05a16b1e28ac3216eb68a55c6ca4d55c5cb246bd66daebdd3144c0a2faeba",
+  "version": "1.5.8",
+  "size": 25520,
+  "sha256": "c6ae40fa157cd7bd525c55b649797c8b2ccd54c0cf640fdb885638b456dba82e",
   "files": [
     {
       "name": "image.js",
@@ -12,7 +12,7 @@
     {
       "name": "manifest.json",
       "size": 613,
-      "sha256": "351b9de448cf0814978b9d8ff57b5b1398fa6dbfa76aa14507bc8fd04100d11f"
+      "sha256": "ad3fe4ee3b2362fa1ea62af06d96b7d414a1324ad600dbbfbc9c5a9fcf938c41"
     },
     {
       "name": "popup.html",
@@ -46,8 +46,8 @@
     },
     {
       "name": "updater.html",
-      "size": 3443,
-      "sha256": "4bf94e96941ef45c3b68e94fd816e84aedd99e1310974433f47b6dfefd8a9a87"
+      "size": 3142,
+      "sha256": "3400d383b37210d65988b10cc45be24285b9646fd9e590cd69ba67bd24ddfe2e"
     },
     {
       "name": "updater.js",
