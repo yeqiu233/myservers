@@ -1,0 +1,13 @@
+[
+  "image.js",
+  "manifest.json",
+  "popup.html",
+  "popup.js",
+  "release-files.json",
+  "sites.js",
+  "update-core.js",
+  "update-worker.js",
+  "updater.html",
+  "updater.js",
+  "worker.js"
+]

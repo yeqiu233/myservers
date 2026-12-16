@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "version": "1.5.6",
+  "size": 25447,
+  "sha256": "eb1898c8b4592c3f8fdda30a632a2eb942c0099cd71c3b9a492ad5f8713a0b87",
+  "files": [
+    {
+      "name": "image.js",
+      "size": 11503,
+      "sha256": "49474b35c01d8334672f1ba67d0507d725fe811a1a47940824ff0814e56d0c84"
+    },
+    {
+      "name": "manifest.json",
+      "size": 613,
+      "sha256": "4ad0e109afe6222e7bc833bb22ce2722b81ebbe30f7b028a390b917022c40007"
+    },
+    {
+      "name": "popup.html",
+      "size": 2312,
+      "sha256": "5f213ee10b85a29bdd0483bc379dc589bc1c97d8e261db655c5471e782e83d94"
+    },
+    {
+      "name": "popup.js",
+      "size": 3864,
+      "sha256": "0ab518b7b5c041ffe8f4a1b8a2d70885f2456211f5691b2bdc5813e814a1d089"
+    },
+    {
+      "name": "release-files.json",
+      "size": 195,
+      "sha256": "aeb13b8400803623c870c8b6fbf39664cdbc91c0cfb6f3277c71608d5d334003"
+    },
+    {
+      "name": "sites.js",
+      "size": 7013,
+      "sha256": "6461a489a7164d4c2e0133d7989e5b0ad4a25998b817c4c58119b184ed018e85"
+    },
+    {
+      "name": "update-core.js",
+      "size": 13301,
+      "sha256": "5347654bf8552c45e6db763903e4fbd943297ed6a9a714a73c12e7d901f198c9"
+    },
+    {
+      "name": "update-worker.js",
+      "size": 5535,
+      "sha256": "4452c98b3c0e8423c0359bef525735c24216b049ed363ddacebd8fe764ecf305"
+    },
+    {
+      "name": "updater.html",
+      "size": 3443,
+      "sha256": "4bf94e96941ef45c3b68e94fd816e84aedd99e1310974433f47b6dfefd8a9a87"
+    },
+    {
+      "name": "updater.js",
+      "size": 5218,
+      "sha256": "05ca7a3e1d00e7d571ecf1b9512c1390fd9f191e2f8577d2fd3d858504499e74"
+    },
+    {
+      "name": "worker.js",
+      "size": 5692,
+      "sha256": "4d5363c582cd643a3537c36f731e1af4d7a407fc2c41eb88e84c701bc458f759"
+    }
+  ]
+}
