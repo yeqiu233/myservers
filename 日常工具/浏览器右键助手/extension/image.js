@@ -9,10 +9,12 @@ function original(src){
 }
 let hits=[],active=true;
 let lastProductContext={link:'',id:'',page:''};
+let productPreview={id:'',page:''},lastPreviewKey='';
 chrome.storage.onChanged.addListener((changes,area)=>{
  if(area==='local'&&changes.sites){
   active=enabled(changes.sites.newValue||defaults(),location.href);
-  if(!active){hits=[];lastProductContext={link:'',id:''};}
+  if(!active){hits=[];lastProductContext={link:'',id:'',page:''};productPreview={id:'',page:''};lastPreviewKey='';}
+  else if(shopPlatform(location.hostname))publishProductPreview(readProductPreview(),true);
  }
 });
 function absolute(s){
@@ -65,14 +67,40 @@ function domProductId(path,platform){
  }
  return '';
 }
-function captureProductContext(e){
+function productContext(e){
  const platform=shopPlatform(location.hostname);
- if(!platform){lastProductContext={link:'',id:'',page:''};return;}
+ if(!platform)return {link:'',id:'',page:''};
  const path=e.composedPath();
  const anchor=path.find(node=>node instanceof HTMLAnchorElement&&node.href);
  const link=anchor?.href||'';
  const id=parseProductId(link)||domProductId(path,platform);
- lastProductContext={link,id,page:location.href};
+ return {link,id,page:location.href};
+}
+function readProductPreview(){
+ return productPreview.page===location.href?productPreview:{id:parseProductId(location.href),page:location.href};
+}
+function publishProductPreview(context,force=false){
+ if(!active||!shopPlatform(location.hostname))return;
+ const page=location.href,id=context.id||parseProductId(page);
+ productPreview={id,page};
+ const key=page+'\n'+id;
+ if(!force&&key===lastPreviewKey)return;
+ lastPreviewKey=key;
+ chrome.runtime.sendMessage({type:'productPreview',id,page}).then(result=>{
+   if(!result?.ok&&lastPreviewKey===key)lastPreviewKey='';
+ }).catch(()=>{if(lastPreviewKey===key)lastPreviewKey='';});
+}
+function previewAtPointer(e){
+ if(!active)return;
+ publishProductPreview(productContext(e));
+}
+// 在进入商品卡片时预更新原生菜单；不在每个 mousemove 中遍历 DOM。
+if(shopPlatform(location.hostname)){
+ window.addEventListener('pointerover',previewAtPointer,true);
+ window.addEventListener('pointerdown',e=>{if(e.button===2)previewAtPointer(e);},true);
+ publishProductPreview(readProductPreview());
+ // 初次加载和 BFCache 恢复时同步详情页的 ID。
+ window.addEventListener('pageshow',()=>publishProductPreview(readProductPreview(),true));
 }
 function panel(){
  const host=document.createElement("div");
@@ -89,6 +117,7 @@ function note(msg,url){
  else setTimeout(()=>d.close(),2500);
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
+ if(msg.action==="getProductPreview"){reply(active&&shopPlatform(location.hostname)?readProductPreview():{});return;}
  if(msg.action==="getProductContext"){reply(active&&shopPlatform(location.hostname)&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;
  reply(handle(msg.action,msg.src,msg.error));
@@ -124,7 +153,10 @@ function handle(action,src,error){
 }
 window.addEventListener("contextmenu",e=>{
  if(!active)return;
- captureProductContext(e);
+ if(shopPlatform(location.hostname)){
+   lastProductContext=productContext(e);
+   publishProductPreview(lastProductContext);
+ }
  hits=collect(e.clientX,e.clientY);
  if(e.shiftKey)e.stopImmediatePropagation();
 },true);

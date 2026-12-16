@@ -1,8 +1,22 @@
 importScripts('sites.js');
-const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制图片地址",save:"下载当前图片",layers:"查看遮罩下的图片",product:"复制商品 ID"};
+const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制图片地址",save:"下载当前图片",layers:"查看遮罩下的图片",product:"复制商品ID"};
 let queue=Promise.resolve();
+// Chrome 的右键菜单标题是扩展级别的，提前根据活动标签页的悬停目标更新。
+let revision=0,previewRevision=0,shownProductTitle=null,configuring=false;
+function setProductTitle(id){
+ const title=validProductId(id)?items.product+'：'+String(id).trim():items.product;
+ if(configuring||shownProductTitle===title)return;
+ shownProductTitle=title;
+ chrome.contextMenus.update('product',{title},()=>{
+   if(chrome.runtime.lastError&&shownProductTitle===title)shownProductTitle=null;
+ });
+}
 const all=['http://*/*','https://*/*'];
 async function configure(s){
+ configuring=true;
+ ++previewRevision;
+ shownProductTitle=null;
+ try{
  const matches=s.mode==='allow'?patterns(s):all;
  const excludeMatches=s.mode==='deny'?patterns(s):[];
  const spec={id:'images',matches,js:['sites.js','image.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true};
@@ -16,8 +30,12 @@ async function configure(s){
  for(const [id,title] of Object.entries(items)){
    const docPatterns=id==='product'?productMenuPatterns(s):matches;
    if(!docPatterns.length)continue;
-   chrome.contextMenus.create({id,title,visible:s.mode!=='deny',contexts:['all'],documentUrlPatterns:docPatterns});
+   await new Promise((resolve,reject)=>chrome.contextMenus.create({id,title,visible:s.mode!=='deny',contexts:['all'],documentUrlPatterns:docPatterns},()=>{
+     const error=chrome.runtime.lastError;
+     if(error)reject(new Error(error.message));else resolve();
+   }));
  }
+ }finally{configuring=false;}
 }
 function apply(next){
  queue=queue.catch(()=>{}).then(async()=>{
@@ -32,20 +50,42 @@ function apply(next){
 }
 chrome.runtime.onInstalled.addListener(()=>apply());
 chrome.runtime.onStartup.addListener(()=>apply());
-let revision=0;
 async function syncMenus(){
- const n=++revision;
- const s=await settings();
- if(s.mode!=='deny')return;
- const [tab]=await chrome.tabs.query({active:true,lastFocusedWindow:true});
+ const n=++revision,p=++previewRevision;
+ setProductTitle('');
+ const [s,tabs]=await Promise.all([settings(),chrome.tabs.query({active:true,lastFocusedWindow:true})]);
+ const [tab]=tabs;
  if(n!==revision)return;
  const visible=enabled(s,tab?.url||'');
- for(const id of Object.keys(items))chrome.contextMenus.update(id,{visible},()=>void chrome.runtime.lastError);
+ if(s.mode==='deny'){
+   for(const id of Object.keys(items))chrome.contextMenus.update(id,{visible},()=>void chrome.runtime.lastError);
+ }
+ if(p!==previewRevision||!visible||tab?.id==null||!shopPlatform(new URL(tab.url).hostname))return;
+ const pageId=parseProductId(tab.url);
+ setProductTitle(pageId);
+ try{
+   const preview=await chrome.tabs.sendMessage(tab.id,{action:'getProductPreview'},{frameId:0});
+   if(n===revision&&p===previewRevision)setProductTitle(preview?.page===tab.url?preview.id:pageId);
+ }catch{}
+}
+async function updateProductPreview(msg,sender){
+ const tab=sender.tab;
+ if(configuring||sender.frameId!==0||!tab?.active||!/^https?:\/\//i.test(sender.url||'')||
+    !shopPlatform(new URL(sender.url).hostname))return;
+ const n=++previewRevision;
+ const [s,tabs]=await Promise.all([settings(),chrome.tabs.query({active:true,lastFocusedWindow:true})]);
+ const [current]=tabs;
+ if(n!==previewRevision||current?.id!==tab.id||current.url!==msg.page||!enabled(s,current.url))return;
+ setProductTitle(msg.id);
 }
 chrome.tabs.onActivated.addListener(syncMenus);
-chrome.tabs.onUpdated.addListener((id,change,tab)=>{if(tab.active&&change.url)syncMenus()});
+chrome.tabs.onUpdated.addListener((id,change,tab)=>{if(tab.active&&(change.url||change.status==='loading'))syncMenus()});
 chrome.windows.onFocusChanged.addListener(syncMenus);
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
+ if(msg.type==='productPreview'){
+   updateProductPreview(msg,sender).then(()=>respond({ok:true}),()=>respond({ok:false}));
+   return true;
+ }
  if(msg.type!=='saveSites'||sender.url!==chrome.runtime.getURL('popup.html'))return;
  apply(msg.sites).then(()=>respond({ok:true}),e=>respond({error:e.message}));
  return true;
