@@ -1,4 +1,4 @@
-importScripts('sites.js','gallery-core.js','gallery-state.js','update-core.js','update-worker.js');
+importScripts('sites.js','gallery-core.js','update-core.js','update-worker.js');
 const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制高清原图地址",save:"下载高清原图",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
 let queue=Promise.resolve();
 // Chrome 的右键菜单标题是扩展级别的，提前根据活动标签页的悬停目标更新。
@@ -20,7 +20,7 @@ async function configure(s){
  const matches=s.mode==='allow'?patterns(s):all;
  const excludeMatches=s.mode==='deny'?patterns(s):[];
  const specs=[
-   {id:'images',matches,js:['sites.js','gallery-core.js','image.js','download-name.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
+   {id:'images',matches,js:['sites.js','gallery-core.js','gallery-detect.js','image.js','download-name.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
    {id:'videos',matches,js:['video.js'],runAt:'document_start',allFrames:true,persistAcrossSessions:true}
  ];
  for(const spec of specs){
@@ -202,20 +202,14 @@ const galleryTabKey=tabId=>'galleryTab:'+tabId;
 async function openImageGroup(url,info,tab,send){
  let scope;
  try{scope=await send({action:'imageGroup',src:url})}catch{}
- let urls=ImageRightGallery.unique(scope?.urls||[url],tab.url);
  const selected=ImageRightGallery.url(url,tab.url);
  if(!selected)return;
- if(ImageRightGallery.indexOf(urls,selected,tab.url)<0)urls.unshift(selected);
- const expected=Number.isInteger(scope?.expected)&&scope.expected>=2&&scope.expected<=40?scope.expected:0;
- // DOM 只挂载当前图或缺少部分懒加载图时，尝试读取当前轮播已有的组件数据。
- if((urls.length<2||expected>urls.length)&&Number.isFinite(scope?.x)&&Number.isFinite(scope?.y)){
-   try{
-     const results=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'MAIN',func:readImageGroupState,args:[scope.x,scope.y,selected,urls,expected]});
-     const extra=ImageRightGallery.unique(results?.[0]?.result||[],tab.url);
-     if(extra.length>urls.length&&(!expected||extra.length===expected)&&ImageRightGallery.indexOf(extra,selected,tab.url)>=0&&urls.every(u=>ImageRightGallery.indexOf(extra,u,tab.url)>=0))urls=extra;
-   }catch{}
+ const urls=ImageRightGallery.unique(scope?.urls||[],tab.url);
+ const expected=Number.isInteger(scope?.expected)&&scope.expected>=2&&scope.expected<=20?scope.expected:0;
+ // 未验证、图片数量不符、或不含本次右键原图，均直接打开原来的一张。
+ if(scope?.verified!==true||urls.length<2||urls.length>20||(expected&&urls.length!==expected)||ImageRightGallery.indexOf(urls,selected,tab.url)<0){
+   await chrome.tabs.create({url,windowId:tab.windowId});return;
  }
- if(urls.length<2){await chrome.tabs.create({url,windowId:tab.windowId});return}
  const id=crypto.randomUUID(),key=galleryJobKey(id),index=Math.max(0,ImageRightGallery.indexOf(urls,selected,tab.url));
  await chrome.storage.session.set({[key]:{urls,index,expected,time:Date.now()}});
  try{

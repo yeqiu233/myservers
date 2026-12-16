@@ -1,7 +1,7 @@
 [
   "download-name.js",
   "gallery-core.js",
-  "gallery-state.js",
+  "gallery-detect.js",
   "hls-core.js",
   "image-viewer.html",
   "image-viewer.js",

@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.7/ImageRight.zip",
-  "version": "1.6.7",
-  "size": 59226,
-  "sha256": "440e2b0da3a8b4817aa2b0317e32144734f749b7f388714b9b7d5370abe49928",
+  "archive": "updates/v1.6.8/ImageRight.zip",
+  "version": "1.6.8",
+  "size": 60233,
+  "sha256": "e34367441960f1cd3dd2f85a32435b3926925ccffdd88e4f7f26185cf1b15179",
   "files": [
     {
       "name": "download-name.js",
@@ -16,9 +16,9 @@
       "sha256": "fc7b025382aeb55a7f6983410411849235e897a0bc70ac66e2f099123f5407b9"
     },
     {
-      "name": "gallery-state.js",
-      "size": 6290,
-      "sha256": "ad0ef287c9b934fd2d83984b62b619f4309423fe6dffd417f707a8531a9d5d6f"
+      "name": "gallery-detect.js",
+      "size": 15727,
+      "sha256": "e3bb51adf20fcce544678f82aee29f9dc2d204e66097a64d99cde744cb772541"
     },
     {
       "name": "hls-core.js",
@@ -37,13 +37,13 @@
     },
     {
       "name": "image.js",
-      "size": 17803,
-      "sha256": "7607046df6a0e4635d2e3e8d9609de34a63424629d4d23178af1d0d03e4af8c8"
+      "size": 12915,
+      "sha256": "aef5f51f4b0b649d55ad6faa969ac9f9dfcd5e0b8a3d61fa32a17b5290df8c2d"
     },
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "6022664dbef86c961d87a1864844476b51084830ace773d6b552d1a1bdae1587"
+      "sha256": "62bc19e883c358367e5976b2963ff50d08488b1b49bf07a415f8e20e893aa7ea"
     },
     {
       "name": "popup.html",
@@ -57,8 +57,8 @@
     },
     {
       "name": "release-files.json",
-      "size": 383,
-      "sha256": "fb910441758c85a73acf0c46f23d1dd93ec4773b54011c47537d60d0d11abafa"
+      "size": 384,
+      "sha256": "3f84a296a7cba33600e07ba5b8d10fc9884b6844f93d80aa8f2836a32b35806b"
     },
     {
       "name": "sites.js",
@@ -102,8 +102,8 @@
     },
     {
       "name": "worker.js",
-      "size": 18709,
-      "sha256": "5ab6303c416fba1f2b7ea79e7d7de47cfbe2a263b45b41bd4275b8a276628dd1"
+      "size": 18182,
+      "sha256": "552e18a7f5263c3d916560ad5c5535e189678de5bf324218959ab1631d2c3385"
     }
   ]
 }
