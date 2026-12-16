@@ -62,13 +62,19 @@
  };
  $('forget').onclick=()=>run(async()=>{await send('updateForget');message('directoryMsg','已解除授权，自动更新已关闭。')},'directoryMsg');
  $('recover').onclick=()=>run(async()=>{await send('updateRecover');message('directoryMsg','恢复完成，正在重新加载。')},'directoryMsg');
- async function check(){
-  message('checkMsg','正在检查 GitHub 更新…');
-  const r=await send('updateCheck');latestVersion=r.latest;
+ function applyCheckResult(r){
+  latestVersion=r.latest;
   $('latest').textContent='最新 v'+r.latest;
-  message('checkMsg',r.available?(authorized?'发现新版本，可直接安装。':'发现新版本，请先授权安装目录，或下载 ZIP。'):'当前已是最新版本。');
+  if(r.available)message('checkMsg',authorized?'发现新版本，可直接安装。':'发现新版本，请先授权安装目录，或下载 ZIP。');
+  else if(r.stale)message('checkMsg','远程线路返回较旧版本，可能正在同步，请稍后重新检查。',true);
+  else message('checkMsg',r.source==='Raw'?'备用线路暂未发现更新。':'当前已是最新版本。');
+  controls();
  }
- $('check').onclick=()=>run(check);
+ async function check(passive=false){
+  message('checkMsg','正在检查 GitHub 更新…');
+  applyCheckResult(await send('updateCheck',{passive}));
+ }
+ $('check').onclick=()=>run(()=>check(false));
  $('install').onclick=()=>run(async()=>{
   message('checkMsg','正在下载、校验、备份并安装…');
   const r=await send('updateInstall',{version:latestVersion});
@@ -81,6 +87,10 @@
   await chrome.downloads.download({url,filename:'ImageRight.zip',conflictAction:'uniquify'});
   message('checkMsg','已开始下载，请解压覆盖安装目录并重新加载。');
  });
- chrome.storage.onChanged.addListener((changes,area)=>{if(area==='local'&&changes.updateStatus)showStatus(changes.updateStatus.newValue)});
- refresh().then(()=>run(check)).catch(e=>message('directoryMsg','无法初始化：'+e.message,true));
+ chrome.storage.onChanged.addListener((changes,area)=>{
+  if(area!=='local')return;
+  if(changes.updateStatus)showStatus(changes.updateStatus.newValue);
+  if(changes.updateCheckResult?.newValue&&!busy&&!reloading)applyCheckResult(changes.updateCheckResult.newValue);
+ });
+ refresh().then(()=>run(()=>check(true))).catch(e=>message('directoryMsg','无法初始化：'+e.message,true));
 })();

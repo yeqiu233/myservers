@@ -1,15 +1,23 @@
 const version=chrome.runtime.getManifest().version;
 document.querySelector('#ver').textContent='v'+version;
 const button=document.querySelector('#check'),msg=document.querySelector('#msg');
-button.onclick=async()=>{
- button.disabled=true;msg.textContent='正在检查…';
+async function checkVersion(passive=false){
+ if(button.disabled)return;
+ button.disabled=true;if(!passive)msg.textContent='正在检查…';
  try{
-  const r=await chrome.runtime.sendMessage({type:'updateCheck'});
+  const r=await chrome.runtime.sendMessage({type:'updateCheck',passive});
   if(!r?.ok)throw Error(r?.error||'检查失败');
-  msg.textContent=r.available?'发现 v'+r.latest+'，点击更新管理直接安装。':'当前已是最新版本。';
- }catch(e){msg.textContent='检查失败：'+e.message}
+  if(r.available)msg.textContent='发现 v'+r.latest+'，点击更新管理直接安装。';
+  else if(!passive)msg.textContent=r.stale?'远程返回较旧版本 v'+r.latest+'，请稍后重试。':r.source==='Raw'?'备用线路暂未发现新版本。':'当前已是最新版本。';
+ }catch(e){if(!passive)msg.textContent='检查失败：'+e.message}
  finally{button.disabled=false}
-};
+}
+button.onclick=()=>checkVersion();
+checkVersion(true);
+chrome.storage.onChanged.addListener((changes,area)=>{
+ const r=changes.updateCheckResult?.newValue;
+ if(area==='local'&&r?.available)msg.textContent='发现 v'+r.latest+'，点击更新管理直接安装。';
+});
 document.querySelector('#manage').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('updater.html')});
 (async()=>{
  const $=id=>document.getElementById(id);

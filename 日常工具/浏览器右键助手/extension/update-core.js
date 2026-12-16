@@ -1,6 +1,8 @@
 // 本地目录授权更新。只读取固定 GitHub 仓库的更新清单与 ZIP；不执行远程脚本。
 const ImageRightUpdate=(()=>{
  const root='https://raw.githubusercontent.com/yeqiu233/myservers/main/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/';
+ const apiRoot='https://api.github.com/repos/yeqiu233/myservers/contents/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/';
+ let apiPauseUntil=0,latestTask=null;
  const maxArchive=8*1024*1024,maxFile=4*1024*1024,maxTotal=16*1024*1024,maxFiles=64;
  const names=/^[a-z0-9][a-z0-9_.-]{0,95}\.(?:js|json|html|css|png|jpe?g|webp|svg|ico|txt)$/i;
  const hashPattern=/^[a-f0-9]{64}$/;
@@ -42,14 +44,58 @@ const ImageRightUpdate=(()=>{
   }finally{reader.releaseLock()}
   const out=new Uint8Array(size);let pos=0;for(const p of parts){out.set(p,pos);pos+=p.length}return out;
  }
- async function fetchBytes(url,limit,remote=false){
-  const res=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',signal:AbortSignal.timeout(20000)});
-  if(!res.ok||!res.body)fail(remote?'GitHub 更新文件访问失败（HTTP '+res.status+'）':'无法读取当前扩展文件');
+ async function fetchBytes(url,limit,remote=false,options={}){
+  const res=await fetch(url,{cache:'no-store',credentials:'omit',redirect:'error',headers:options.headers,signal:AbortSignal.timeout(options.timeout||20000)});
+  if(!res.ok||!res.body){
+   const error=new Error(remote?'GitHub 更新文件访问失败（HTTP '+res.status+'）':'无法读取当前扩展文件');
+   error.status=res.status;error.retryAfter=res.headers.get('Retry-After');error.rateReset=res.headers.get('X-RateLimit-Reset');throw error;
+  }
   const length=Number(res.headers.get('Content-Length'));if(length>limit)fail('文件超过大小限制');
   return limited(res.body,limit);
  }
- async function latest(){
-  return validateRelease(parseJSON(await fetchBytes(root+'update.json?t='+Date.now(),128*1024,true)));
+ function nonce(){return Date.now()+'-'+crypto.randomUUID()}
+ async function pauseAPI(error){
+  if(error.status!==403&&error.status!==429)return;
+  const now=Date.now(),seconds=Number(error.retryAfter),reset=Number(error.rateReset)*1000;
+  const requested=seconds>0?now+seconds*1000:reset>now?reset:now+120000;
+  apiPauseUntil=Math.min(now+3600000,Math.max(now+60000,requested));
+  try{await chrome.storage.session.set({updateApiPauseUntil:apiPauseUntil})}catch{}
+ }
+ async function apiBytes(file,limit,timeout=7000){
+  // 只访问固定仓库的更新清单或经校验的版本专属 ZIP，无需登录或 Token。
+  if(file!=='update.json'&&file!=='ImageRight.zip'&&!/^updates\/v\d{1,5}(?:\.\d{1,5}){1,3}\/ImageRight\.zip$/.test(file))fail('更新文件路径无效');
+  try{const state=await chrome.storage.session.get('updateApiPauseUntil');apiPauseUntil=Math.max(apiPauseUntil,Number(state.updateApiPauseUntil)||0)}catch{}
+  if(Date.now()<apiPauseUntil)fail('GitHub API 暂时限流');
+  try{
+   const bytes=await fetchBytes(apiRoot+file+'?ref=main&t='+nonce(),Math.ceil(limit*1.5)+4096,true,{timeout,headers:{Accept:'application/vnd.github.raw+json','Cache-Control':'no-cache'}});
+   // 兼容返回普通 JSON/Base64 的 API 代理，同时继续验证文件实际长度和 SHA-256。
+   if(bytes[0]===123){
+    let obj;try{obj=JSON.parse(decoder.decode(bytes))}catch{}
+    if(obj?.encoding==='base64'&&typeof obj.content==='string'){
+     const decoded=atob(obj.content.replace(/\s/g,''));
+     if(decoded.length>limit||(obj.size!==undefined&&(!integer(obj.size,0,limit)||obj.size!==decoded.length)))fail('GitHub API 文件长度不符');
+     return Uint8Array.from(decoded,c=>c.charCodeAt(0));
+    }
+   }
+   if(bytes.length>limit)fail('文件超过大小限制');
+   return bytes;
+  }catch(e){await pauseAPI(e);throw e}
+ }
+ async function fetchLatest(){
+  // REST API 与 Raw CDN 并行取清单，选有效且版本号较新的响应；Raw 缓存落后也能发现更新。
+  const [api,raw]=await Promise.allSettled([
+   apiBytes('update.json',128*1024).then(b=>validateRelease(parseJSON(b))),
+   fetchBytes(root+'update.json?t='+nonce(),128*1024,true,{timeout:7000,headers:{'Cache-Control':'no-cache'}}).then(b=>validateRelease(parseJSON(b)))
+  ]);
+  if(api.status!=='fulfilled'&&raw.status!=='fulfilled')fail('无法检查 GitHub 更新：'+(api.reason?.message||'API 不可用')+'；'+(raw.reason?.message||'Raw 不可用'));
+  const useAPI=api.status==='fulfilled'&&(raw.status!=='fulfilled'||compare(api.value.version,raw.value.version)>=0);
+  const value=useAPI?api.value:raw.value;
+  return {...value,source:useAPI?'API':'Raw',checkedAt:Date.now()};
+ }
+ function latest(){
+  // 合并同一时刻的多个手动/自动检查，不缓存用户主动检查的结果。
+  if(!latestTask)latestTask=fetchLatest().finally(()=>{latestTask=null});
+  return latestTask;
  }
  // ZIP 只接受普通、单卷、未加密、平铺文件，拒绝路径穿越、重复名、异常长度和 ZIP64。
  async function unpack(bytes,release){
@@ -105,7 +151,7 @@ const ImageRightUpdate=(()=>{
    let bytes;
    try{
     // 仅最后一次可尝试兼容的根目录 ZIP，任何来源都必须匹配 SHA-256。
-    bytes=await fetchBytes(archiveURL(release,attempt===2),maxArchive,true);
+    bytes=attempt===1?await apiBytes(release.archive||'ImageRight.zip',maxArchive,20000):await fetchBytes(archiveURL(release,attempt===2),maxArchive,true);
    }catch(e){reason=e.message;continue}
    const actual=await digest(bytes);
    if(bytes.length===release.size&&actual===release.sha256)return unpack(bytes,release);
