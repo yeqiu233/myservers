@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.1/ImageRight.zip",
-  "version": "1.6.1",
-  "size": 39781,
-  "sha256": "800491b325ec3199a510afde91898bc6c72696e133620307e4d6f66343a3b0e6",
+  "archive": "updates/v1.6.2/ImageRight.zip",
+  "version": "1.6.2",
+  "size": 39798,
+  "sha256": "ac2b07341087950b70ca67b401d75d2030738f3ae5887fcd966f934fc6bf6bae",
   "files": [
     {
       "name": "hls-core.js",
@@ -12,13 +12,13 @@
     },
     {
       "name": "image.js",
-      "size": 13220,
-      "sha256": "05f7611185705668e0449b64905bbbd8e0afc0ffbf7e1601a2d832f00511a32f"
+      "size": 13246,
+      "sha256": "ac0da1b564796a975e4756f1b53957e3abb88bae2ac74666af4a36b99f76c49f"
     },
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "9c4e482c497a7d8fe66004c7d8dbd32c80b5664a98d11cf0701ab71088bd991a"
+      "sha256": "cab2629d80a6ceb8bea043e1c295c8ec55b1f4dbb5bb228146331fc07e53e688"
     },
     {
       "name": "popup.html",
@@ -77,8 +77,8 @@
     },
     {
       "name": "worker.js",
-      "size": 11091,
-      "sha256": "edc26fb24a641465468ad868ae8b752b2a53474a605883b180beee6beb2a8f1c"
+      "size": 11097,
+      "sha256": "6c28de86ac1c686d75d3f7c2cb371e83c46fe5f581273acf789b8157cac19a5d"
     }
   ]
 }

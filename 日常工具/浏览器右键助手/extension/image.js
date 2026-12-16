@@ -220,7 +220,7 @@ function handle(action,src,error){
  if(!first){note("这里没有找到可打开的网络图片，请换个位置右键。");return null}
  const {url,large}=first;
  if(action==="copy"){
-   copyText(url,"已复制图片地址");
+   copyText(bestOriginal(url,large),"已复制高清原图地址");
    return null;
  }
  if(action==="layers"){

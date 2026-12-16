@@ -1,5 +1,5 @@
 importScripts('sites.js','update-core.js','update-worker.js');
-const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制图片地址",save:"下载高清原图",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
+const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制高清原图地址",save:"下载高清原图",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
 let queue=Promise.resolve();
 // Chrome 的右键菜单标题是扩展级别的，提前根据活动标签页的悬停目标更新。
 let revision=0,previewRevision=0,shownProductTitle=null,configuring=false;
