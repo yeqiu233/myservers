@@ -111,10 +111,44 @@ function panel(){
  close.textContent="关闭";close.onclick=()=>d.close();d.onclose=()=>host.remove();
  root.append(style,d);d.append(close);document.documentElement.append(host);d.showModal();return d;
 }
+// 非阻塞提示：独立 Shadow DOM、点击穿透、不抢焦点，连续操作只保留最新一条。
+let toastHost=null,toastTimer=null;
+function toast(msg,kind='success'){
+ clearTimeout(toastTimer);
+ toastHost?.remove();
+ const host=document.createElement('div');
+ host.style.cssText='all:initial!important;position:fixed!important;top:16px!important;right:20px!important;max-width:calc(100vw - 40px)!important;z-index:2147483647!important;pointer-events:none!important;display:block!important;';
+ const root=host.attachShadow({mode:'closed'});
+ const style=document.createElement('style');
+ style.textContent=`
+ :host{color-scheme:light}
+ .toast{box-sizing:border-box;display:flex;align-items:center;gap:10px;max-width:min(380px,calc(100vw - 40px));padding:12px 16px 12px 12px;background:#fff;color:#1f2937;border:1px solid #e4e7ec;border-radius:12px;box-shadow:0 6px 24px rgba(15,23,42,.13),0 1px 4px rgba(15,23,42,.06);font:500 13px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;pointer-events:none;animation:enter .18s ease-out both}
+ .icon{flex:none;width:24px;height:24px;display:grid;place-items:center;border-radius:50%;background:#e7f7ed;color:#13854f;font:700 16px/1 system-ui,sans-serif}
+ .warn .icon{background:#fff4dd;color:#ad6800}
+ .message{min-width:0;overflow-wrap:anywhere}
+ .leaving{animation:leave .16s ease-in both}
+ @keyframes enter{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:translateY(0)}}
+ @keyframes leave{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-5px)}}
+ @media(prefers-reduced-motion:reduce){.toast,.leaving{animation:none}}
+ `;
+ const card=document.createElement('div'),icon=document.createElement('span'),message=document.createElement('span');
+ card.className='toast'+(kind==='warning'?' warn':'');
+ card.setAttribute('role','status');
+ card.setAttribute('aria-live','polite');
+ icon.className='icon';icon.setAttribute('aria-hidden','true');icon.textContent=kind==='warning'?'!':'✓';
+ message.className='message';
+ card.append(icon,message);root.append(style,card);document.documentElement.append(host);
+ message.textContent=msg;
+ toastHost=host;
+ toastTimer=setTimeout(()=>{
+   card.classList.add('leaving');
+   toastTimer=setTimeout(()=>{host.remove();if(toastHost===host)toastHost=null;},160);
+ },kind==='warning'?3200:1800);
+}
 function note(msg,url){
+ if(!url){toast(msg,'warning');return;}
  const d=panel();d.append(msg);
- if(url){const t=document.createElement("textarea");t.value=url;t.readOnly=true;d.append(t);t.select()}
- else setTimeout(()=>d.close(),2500);
+ const t=document.createElement('textarea');t.value=url;t.readOnly=true;d.append(t);t.select();
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(msg.action==="getProductPreview"){reply(active&&shopPlatform(location.hostname)?readProductPreview():{});return;}
@@ -122,10 +156,32 @@ chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
  if(!active)return;
  reply(handle(msg.action,msg.src,msg.error));
 });
-function copyText(url,success){
-   const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px";document.documentElement.append(t);
-   t.select();let ok=false;try{ok=document.execCommand("copy")}catch{}t.remove();
-   if(ok)note(success);else note("请按 Ctrl+C 复制",url);
+async function copyText(url,success){
+ // 优先使用剪贴板 API，成功时不移动焦点或改变页面选区。
+ try{
+   if(navigator.clipboard?.writeText){
+     await navigator.clipboard.writeText(url);
+     toast(success);return;
+   }
+ }catch{}
+ // 兼容 HTTP 页面及剪贴板 API 受限的情况。
+ const focused=document.activeElement,selection=window.getSelection?.(),ranges=[];
+ if(selection)for(let i=0;i<selection.rangeCount;i++)ranges.push(selection.getRangeAt(i).cloneRange());
+ let fieldSelection=null;
+ try{if(typeof focused?.selectionStart==='number')fieldSelection=[focused.selectionStart,focused.selectionEnd,focused.selectionDirection];}catch{}
+ const t=document.createElement("textarea");t.value=url;t.style="position:fixed;left:-9999px;top:0;opacity:0;pointer-events:none";
+ t.readOnly=true;t.tabIndex=-1;document.documentElement.append(t);
+ let ok=false;
+ try{t.focus({preventScroll:true});t.select();ok=document.execCommand("copy")}catch{}
+ finally{
+   t.remove();
+   try{
+     if(focused?.isConnected&&document.activeElement!==focused)focused.focus({preventScroll:true});
+     if(fieldSelection)focused.setSelectionRange(...fieldSelection);
+     else if(selection){selection.removeAllRanges();for(const range of ranges)selection.addRange(range);}
+   }catch{}
+ }
+ if(ok)toast(success);else note("请按 Ctrl+C 复制",url);
 }
 function handle(action,src,error){
  if(action==="product"&&!shopPlatform(location.hostname))return null;
