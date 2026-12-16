@@ -11,15 +11,6 @@ button.onclick=async()=>{
  finally{button.disabled=false}
 };
 document.querySelector('#manage').onclick=()=>chrome.tabs.create({url:chrome.runtime.getURL('updater.html')});
-const download=document.querySelector('#download');
-download.onclick=async()=>{
- download.disabled=true;
- try{
-  await chrome.downloads.download({url:'https://raw.githubusercontent.com/yeqiu233/myservers/main/%E6%97%A5%E5%B8%B8%E5%B7%A5%E5%85%B7/%E6%B5%8F%E8%A7%88%E5%99%A8%E5%8F%B3%E9%94%AE%E5%8A%A9%E6%89%8B/ImageRight.zip?t='+Date.now(),filename:'ImageRight.zip',conflictAction:'uniquify'});
-  msg.textContent='已开始下载，请在 Chrome 下载记录中查看进度。';
- }catch{msg.textContent='未能开始下载，请从安装说明页下载 ZIP。'}
- finally{download.disabled=false}
-};
 (async()=>{
  const $=id=>document.getElementById(id);
  const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
