@@ -181,6 +181,17 @@ function validateFilename(value,ext){
  if(!name||name.length>150||invalidFilename.test(name)||/[. ]$/.test(name)||reservedFilename.test(name))throw Error('请输入有效的文件名（1–150 字符，不含路径或系统保留名称）');
  return name;
 }
+// 图片与视频共用最近一次确认并发起下载的文件名（不含自动识别的扩展名），重启后保留。
+const lastDownloadNameKey='lastMediaDownloadName';
+async function getLastDownloadName(){
+ try{
+   const data=await chrome.storage.local.get(lastDownloadNameKey);
+   return validateFilename(data[lastDownloadNameKey],'');
+ }catch{return ''}
+}
+async function rememberDownloadName(base){
+ try{await chrome.storage.local.set({[lastDownloadNameKey]:base})}catch{}
+}
 // 每个标签页仅保留最新的命名任务；先确认文件名，才发送下载请求。
 const nameKey=tabId=>'downloadName:'+tabId;
 async function promptDownloadName(media,tab){
@@ -188,7 +199,9 @@ async function promptDownloadName(media,tab){
  if(!url||!['image','direct','hls'].includes(media?.kind))throw Error('未识别到可下载的媒体地址');
  const id=crypto.randomUUID(),kind=media.kind;
  const ext=kind==='direct'&&/^(?:mp4|webm|mov|m4v|ogv|ogg|flv|avi|mkv)$/i.test(media.ext||'')?media.ext.toLowerCase():'';
- const job={id,kind,url,...filenameParts({url,kind,ext},tab),page:tab.url,time:Date.now()};
+ const parts=filenameParts({url,kind,ext},tab);
+ const lastName=await getLastDownloadName();
+ const job={id,kind,url,...parts,base:lastName||parts.base,page:tab.url,time:Date.now()};
  const key=nameKey(tab.id);
  await chrome.storage.session.set({[key]:job});
  const msg={type:'downloadNamePrompt',id,kind,base:job.base,ext:job.ext};
@@ -230,6 +243,7 @@ async function finishDownloadName(msg,sender){
    }else{
      await chrome.downloads.download({url:job.url,filename:base+job.ext,saveAs:false,conflictAction:'uniquify'});
    }
+   await rememberDownloadName(base);
    const current=await chrome.storage.session.get(key);
    if(current[key]?.id===job.id)await chrome.storage.session.remove(key);
    return {started:true};

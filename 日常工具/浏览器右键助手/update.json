@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.5/ImageRight.zip",
-  "version": "1.6.5",
-  "size": 47981,
-  "sha256": "d9a85552c9bb374cf8407916f799efb540fc18dcffac275e1d4bb51c457764c6",
+  "archive": "updates/v1.6.6/ImageRight.zip",
+  "version": "1.6.6",
+  "size": 48164,
+  "sha256": "9143f9fd468c7af59241abf20615bf9ddb3a2184a29ba6e691dffe2b581a7fe4",
   "files": [
     {
       "name": "download-name.js",
@@ -23,7 +23,7 @@
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "6641f3b7d451798cf8269430b062cb657e3a9531257fd82005f0cff9c1c59e34"
+      "sha256": "972981004e5a344b0e31dae6925ad3190e0634b537fa9de228111d453599c854"
     },
     {
       "name": "popup.html",
@@ -82,8 +82,8 @@
     },
     {
       "name": "worker.js",
-      "size": 14845,
-      "sha256": "141402063f0484ea0d52d7abe773e9fad3095c31bf9c2e7c624165ec22bda272"
+      "size": 15460,
+      "sha256": "8d7bd0936eb2c7d50585336b53055646a306a7e95d206af9ae2e89537484031e"
     }
   ]
 }
