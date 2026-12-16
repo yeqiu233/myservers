@@ -1,6 +1,10 @@
 [
   "download-name.js",
+  "gallery-core.js",
+  "gallery-state.js",
   "hls-core.js",
+  "image-viewer.html",
+  "image-viewer.js",
   "image.js",
   "manifest.json",
   "popup.html",

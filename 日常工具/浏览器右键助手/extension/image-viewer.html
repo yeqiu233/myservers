@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高清原图查看器</title>
+<style>
+:root{color-scheme:dark;font:14px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;background:#101111;color:#e4e7e7}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;height:100dvh;display:grid;grid-template-rows:56px minmax(0,1fr) auto;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 20px;background:#191b1b;border-bottom:1px solid #303434}
+.count{font-variant-numeric:tabular-nums;font-size:15px;font-weight:650;white-space:nowrap}
+.actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+button{font:inherit;cursor:pointer;color:#e4e7e7;background:#292d2d;border:1px solid #3c4141;border-radius:8px;padding:7px 12px;white-space:nowrap}
+button:hover{background:#3b4040}button:focus-visible{outline:2px solid #9cc9b4;outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+.primary{background:#176b54;color:#fff;border-color:#23785f}.primary:hover{background:#258064}
+.stage{position:relative;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;overflow:hidden}
+.viewport{display:flex;align-items:center;justify-content:center;overflow:auto;min-width:0;min-height:0;padding:14px 84px}
+.viewport img{display:block;max-width:100%;max-height:100%;object-fit:contain;flex:none;user-select:none}.viewport img[hidden]{display:none}
+.viewport.native{display:block;padding:12px 80px}.viewport.native img{max-width:none;max-height:none;margin:0 auto}
+.arrow{position:absolute;top:50%;transform:translateY(-50%);width:48px;height:60px;padding:0;display:grid;place-items:center;border-radius:11px;background:#222626e8;border:1px solid #545c5c;font-size:36px;font-family:Arial,sans-serif;font-weight:300}
+.arrow:hover{background:#3a4141}.prev{left:18px}.next{right:18px}
+.notice{position:absolute;left:50%;bottom:15px;transform:translateX(-50%);padding:8px 14px;max-width:calc(100% - 180px);background:#252b2bea;border:1px solid #414b4b;border-radius:8px;text-align:center;pointer-events:none}
+.notice:empty{display:none}
+footer{display:flex;justify-content:safe center;gap:8px;padding:12px 16px 14px;background:#191b1b;border-top:1px solid #303434;overflow-x:auto;scrollbar-width:thin;min-height:0}
+.thumb{width:64px;height:64px;padding:3px;flex:none;border:2px solid #474c4c;border-radius:8px;background:#242727;overflow:hidden;display:grid;place-items:center;font-size:12px;color:#cbd2d0}
+.thumb img{width:100%;height:100%;object-fit:contain;border-radius:4px}.thumb[aria-current="true"]{border-color:#82c9aa;background:#26483c}.thumb:not([aria-current="true"]):hover{border-color:#a4afab}
+dialog{color:#243d36;background:white;border:1px solid #dce5e1;border-radius:15px;width:min(420px,calc(100vw - 32px));padding:24px;box-shadow:0 16px 50px #0005;font:14px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif}
+dialog::backdrop{background:#0009}dialog h2{font-size:18px;margin:0 0 18px}dialog label{display:block;margin:0 0 6px;font-weight:600}
+.field{display:flex;align-items:center;gap:8px;border:1px solid #ccdcd5;border-radius:8px;padding:0 10px}
+.field:focus-within{border-color:#08745c;box-shadow:0 0 0 3px #08745c18}
+.field input{color:#243d36;background:white;border:0;outline:0;font:inherit;flex:1;min-width:0;padding:11px 0}.suffix{color:#687c73;white-space:nowrap}
+.dialog-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}dialog button{color:#34574a;background:#f6f9f7;border:1px solid #d6e2dc}dialog button:hover{background:#e6efea}dialog .primary{color:white;background:#08745c;border-color:#08745c}
+.error{margin:8px 0 0;color:#b24337;font-size:12px}.error:empty{display:none}
+@media(max-width:700px){header{height:auto;padding:8px 10px}body{grid-template-rows:auto minmax(0,1fr) auto}.actions{gap:4px;justify-content:flex-end}.actions button{padding:6px 8px;font-size:12px}.viewport{padding:8px 46px}.arrow{width:35px;height:48px;font-size:28px}.prev{left:5px}.next{right:5px}.thumb{width:50px;height:50px}}
+</style>
+</head>
+<body>
+<header><div class="count" id="count" aria-live="polite">读取图片中…</div><div class="actions"><button id="fit" disabled>原始尺寸</button><button id="copy" disabled>复制原图地址</button><button id="raw" disabled>打开原图</button><button id="download" class="primary" disabled>下载当前图</button></div></header>
+<main class="stage"><div class="viewport" id="viewport"><img id="photo" alt="高清原图" referrerpolicy="no-referrer" draggable="false" hidden></div><button class="arrow prev" id="prev" title="上一张（←）" aria-label="上一张" disabled>‹</button><button class="arrow next" id="next" title="下一张（→）" aria-label="下一张" disabled>›</button><div class="notice" id="notice" role="status"></div></main>
+<footer id="thumbs" aria-label="图片列表"></footer>
+<dialog id="nameDialog"><form id="nameForm"><h2>下载高清原图</h2><label for="filename">文件名</label><div class="field"><input id="filename" maxlength="150" type="text" autocomplete="off" spellcheck="false"><span id="suffix" class="suffix"></span></div><p class="error" id="error" role="alert"></p><div class="dialog-actions"><button type="button" id="cancel">取消</button><button id="confirm" type="submit" class="primary">下载</button></div></form></dialog>
+<script src="image-viewer.js"></script>
+</body>
+</html>

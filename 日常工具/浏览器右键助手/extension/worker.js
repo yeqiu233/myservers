@@ -1,4 +1,4 @@
-importScripts('sites.js','update-core.js','update-worker.js');
+importScripts('sites.js','gallery-core.js','gallery-state.js','update-core.js','update-worker.js');
 const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制高清原图地址",save:"下载高清原图",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
 let queue=Promise.resolve();
 // Chrome 的右键菜单标题是扩展级别的，提前根据活动标签页的悬停目标更新。
@@ -20,7 +20,7 @@ async function configure(s){
  const matches=s.mode==='allow'?patterns(s):all;
  const excludeMatches=s.mode==='deny'?patterns(s):[];
  const specs=[
-   {id:'images',matches,js:['sites.js','image.js','download-name.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
+   {id:'images',matches,js:['sites.js','gallery-core.js','image.js','download-name.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
    {id:'videos',matches,js:['video.js'],runAt:'document_start',allFrames:true,persistAcrossSessions:true}
  ];
  for(const spec of specs){
@@ -87,6 +87,10 @@ chrome.tabs.onActivated.addListener(syncMenus);
 chrome.tabs.onUpdated.addListener((id,change,tab)=>{if(tab.active&&(change.url||change.status==='loading'))syncMenus()});
 chrome.windows.onFocusChanged.addListener(syncMenus);
 chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
+ if(msg.type==='galleryFilename'||msg.type==='galleryDownload'){
+   galleryAction(msg,sender).then(result=>respond({ok:true,...result}),e=>respond({ok:false,error:e.message}));
+   return true;
+ }
  if(msg.type==='videoFrameScope'){
    if(!sender.tab?.url)return;
    settings().then(s=>respond({enabled:enabled(s,sender.tab.url)}),()=>respond({enabled:false}));
@@ -146,7 +150,7 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
    const url=await send({action,src:info.mediaType==="image"?info.srcUrl:null});
    if(!url||!/^https?:\/\//i.test(url))return;
    if(action==="save")await promptDownloadName({url,kind:"image"},tab);
-   else if(action==="open"||action==="hd")await chrome.tabs.create({url,windowId:tab.windowId});
+   else if(action==="open"||action==="hd")await openImageGroup(url,info,tab,send);
  }catch(e){if(/cancel|取消/i.test(e?.message||""))return;send({error:"操作失败，请刷新页面后重试，或复制图片地址。"}).catch(()=>{});}
 });
 
@@ -191,6 +195,48 @@ async function getLastDownloadName(){
 }
 async function rememberDownloadName(base){
  try{await chrome.storage.local.set({[lastDownloadNameKey]:base})}catch{}
+}
+// 相册只保存本次右键识别出的地址，不主动遍历其他商品或猜测地址。
+const galleryJobKey=id=>'galleryJob:'+id;
+const galleryTabKey=tabId=>'galleryTab:'+tabId;
+async function openImageGroup(url,info,tab,send){
+ let scope;
+ try{scope=await send({action:'imageGroup',src:url})}catch{}
+ let urls=ImageRightGallery.unique(scope?.urls||[url],tab.url);
+ const selected=ImageRightGallery.url(url,tab.url);
+ if(!selected)return;
+ if(ImageRightGallery.indexOf(urls,selected,tab.url)<0)urls.unshift(selected);
+ const expected=Number.isInteger(scope?.expected)&&scope.expected>=2&&scope.expected<=40?scope.expected:0;
+ // DOM 只挂载当前图或缺少部分懒加载图时，尝试读取当前轮播已有的组件数据。
+ if((urls.length<2||expected>urls.length)&&Number.isFinite(scope?.x)&&Number.isFinite(scope?.y)){
+   try{
+     const results=await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},world:'MAIN',func:readImageGroupState,args:[scope.x,scope.y,selected,urls,expected]});
+     const extra=ImageRightGallery.unique(results?.[0]?.result||[],tab.url);
+     if(extra.length>urls.length&&(!expected||extra.length===expected)&&ImageRightGallery.indexOf(extra,selected,tab.url)>=0&&urls.every(u=>ImageRightGallery.indexOf(extra,u,tab.url)>=0))urls=extra;
+   }catch{}
+ }
+ if(urls.length<2){await chrome.tabs.create({url,windowId:tab.windowId});return}
+ const id=crypto.randomUUID(),key=galleryJobKey(id),index=Math.max(0,ImageRightGallery.indexOf(urls,selected,tab.url));
+ await chrome.storage.session.set({[key]:{urls,index,expected,time:Date.now()}});
+ try{
+   const viewer=await chrome.tabs.create({url:chrome.runtime.getURL('image-viewer.html')+'?id='+id,windowId:tab.windowId});
+   if(viewer?.id!=null)await chrome.storage.session.set({[galleryTabKey(viewer.id)]:id});
+ }catch(e){await chrome.storage.session.remove(key);throw e}
+}
+async function galleryAction(msg,sender){
+ const id=typeof msg.id==='string'&&/^[a-f0-9-]{36}$/i.test(msg.id)?msg.id:'';
+ if(!id||sender.url!==chrome.runtime.getURL('image-viewer.html')+'?id='+id)throw Error('无效的图片查看任务');
+ const key=galleryJobKey(id),stored=await chrome.storage.session.get(key),job=stored[key];
+ if(!job||!Number.isInteger(msg.index)||msg.index<0||msg.index>=job.urls.length)throw Error('图片查看任务已失效，请回到原网页重新打开');
+ const url=job.urls[msg.index],parts=filenameParts({url,kind:'image'},sender.tab||{});
+ if(msg.type==='galleryFilename')return {...parts,base:await getLastDownloadName()||parts.base};
+ const base=validateFilename(msg.name,parts.ext);
+ await chrome.downloads.download({url,filename:base+parts.ext,saveAs:false,conflictAction:'uniquify'});
+ await rememberDownloadName(base);return {started:true};
+}
+async function cleanupGallery(tabId){
+ const key=galleryTabKey(tabId),stored=await chrome.storage.session.get(key);
+ if(stored[key])await chrome.storage.session.remove([key,galleryJobKey(stored[key])]);
 }
 // 每个标签页仅保留最新的命名任务；先确认文件名，才发送下载请求。
 const nameKey=tabId=>'downloadName:'+tabId;
@@ -249,7 +295,7 @@ async function finishDownloadName(msg,sender){
    return {started:true};
  }finally{nameBusy.delete(key)}
 }
-chrome.tabs.onRemoved.addListener(tabId=>chrome.storage.session.remove(nameKey(tabId)).catch(()=>{}));
+chrome.tabs.onRemoved.addListener(tabId=>{chrome.storage.session.remove(nameKey(tabId)).catch(()=>{});cleanupGallery(tabId).catch(()=>{})});
 async function saveVideo(media,tab){return promptDownloadName(media,tab)}
 async function sendVideo(tabId,frameId,msg,inject=false){
  try{
