@@ -178,7 +178,7 @@ function note(msg,url){
  const t=document.createElement('textarea');t.value=url;t.readOnly=true;d.append(t);t.select();
 }
 chrome.runtime.onMessage.addListener((msg,sender,reply)=>{
- if(msg.action?.startsWith("video"))return;
+ if(msg.type==="downloadNamePrompt"||msg.action?.startsWith("video"))return;
  if(msg.action==="getProductPreview"){reply(active&&shopPlatform(location.hostname)?readProductPreview():{});return;}
  if(msg.action==="getProductContext"){reply(active&&shopPlatform(location.hostname)&&lastProductContext.page===location.href?lastProductContext:{});return;}
  if(!active)return;

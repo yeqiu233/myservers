@@ -21,7 +21,7 @@
    });
    if(signal.aborted)throw new DOMException('已取消','AbortError');
    release();objectURL=URL.createObjectURL(blob);
-   downloadId=await chrome.downloads.download({url:objectURL,filename:job.title+'.'+plan.extension,saveAs:true,conflictAction:'uniquify'});
+   downloadId=await chrome.downloads.download({url:objectURL,filename:job.title+'.'+plan.extension,saveAs:false,conflictAction:'uniquify'});
    message('视频已合并并交给浏览器下载，请等下载完成后再关闭此页。');
    const [item]=await chrome.downloads.search({id:downloadId});
    if(item?.state==='complete'){message('下载完成。');release()}
@@ -39,5 +39,6 @@
   $('title').textContent=job.title;
   message('准备就绪。普通 HLS 点播可合并为 TS 或 fMP4；若服务端需要登录、加密或独立音视频轨，则不会继续。');
   $('start').disabled=false;$('copy').disabled=false;
+  if(job.confirmed)$('start').click();
  })().catch(e=>message(e.message,true));
 })();

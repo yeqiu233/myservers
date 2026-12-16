@@ -20,7 +20,7 @@ async function configure(s){
  const matches=s.mode==='allow'?patterns(s):all;
  const excludeMatches=s.mode==='deny'?patterns(s):[];
  const specs=[
-   {id:'images',matches,js:['sites.js','image.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
+   {id:'images',matches,js:['sites.js','image.js','download-name.js'],runAt:'document_start',allFrames:false,persistAcrossSessions:true},
    {id:'videos',matches,js:['video.js'],runAt:'document_start',allFrames:true,persistAcrossSessions:true}
  ];
  for(const spec of specs){
@@ -97,6 +97,10 @@ chrome.runtime.onMessage.addListener((msg,sender,respond)=>{
    videoPageAction(msg).then(result=>respond({ok:true,...result}),e=>respond({ok:false,error:e.message}));
    return true;
  }
+ if(msg.type==='downloadNameConfirm'||msg.type==='downloadNameCancel'){
+   finishDownloadName(msg,sender).then(result=>respond({ok:true,...result}),e=>respond({ok:false,error:e.message}));
+   return true;
+ }
  if(msg.type==='videoSave'){
    if(!sender.tab?.id)return;
    (async()=>{
@@ -141,7 +145,7 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
    }
    const url=await send({action,src:info.mediaType==="image"?info.srcUrl:null});
    if(!url||!/^https?:\/\//i.test(url))return;
-   if(action==="save")await chrome.downloads.download({url,saveAs:true,conflictAction:"uniquify"});
+   if(action==="save")await promptDownloadName({url,kind:"image"},tab);
    else if(action==="open"||action==="hd")await chrome.tabs.create({url,windowId:tab.windowId});
  }catch(e){if(/cancel|取消/i.test(e?.message||""))return;send({error:"操作失败，请刷新页面后重试，或复制图片地址。"}).catch(()=>{});}
 });
@@ -150,23 +154,89 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
 function cleanVideoURL(raw){
  try{const u=new URL(raw);return /^https?:$/.test(u.protocol)&&!u.username&&!u.password?u.href:''}catch{return ''}
 }
-function fileTitle(title){
- return String(title||'视频').replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').replace(/[. ]+$/,'').slice(0,100)||'视频';
+const imageExtensions=/\.(jpe?g|png|webp|gif|avif|bmp|svg|ico|tiff?|heic|heif|jxl)$/i;
+const videoExtensions=/\.(mp4|webm|mov|m4v|ogv|ogg|flv|avi|mkv)$/i;
+const invalidFilename=/[<>:"/\\|?*\x00-\x1f\x7f]/;
+const reservedFilename=/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³])(?:\.|$)/i;
+function fileTitle(title,fallback='视频'){
+ let name=String(title||fallback).replace(/[<>:"/\\|?*\x00-\x1f\x7f]/g,'_').trim().slice(0,100).replace(/[. ]+$/,'')||fallback;
+ if(reservedFilename.test(name))name='_'+name;
+ return name;
 }
-async function saveVideo(media,tab){
- const url=cleanVideoURL(media?.url);
- if(!url||!['direct','hls'].includes(media?.kind))throw Error('未识别到可下载的视频地址');
- if(media.kind==='hls'){
-   const id=crypto.randomUUID();
-   await chrome.storage.session.set({['videoJob:'+id]:{url,title:fileTitle(tab.title),time:Date.now()}});
-   await chrome.tabs.create({url:chrome.runtime.getURL('video-download.html')+'?id='+id,windowId:tab.windowId});
-   return;
+function filenameParts(job,tab){
+ let name='';
+ try{const last=new URL(job.url).pathname.split('/').pop()||'';try{name=decodeURIComponent(last)}catch{name=last}}catch{}
+ if(job.kind==='image'){
+   const ext=name.match(imageExtensions)?.[0]||'';
+   return {base:fileTitle(ext?name.slice(0,-ext.length):name,'图片'),ext};
  }
- const ext=/^(?:mp4|webm|mov|m4v|ogv|ogg|flv|avi|mkv)$/.test(media.ext||'')?media.ext:'';
- const options={url,saveAs:true,conflictAction:'uniquify'};
- if(ext)options.filename=fileTitle(tab.title)+'.'+ext;
- await chrome.downloads.download(options);
+ const ext=job.kind==='direct'?(job.ext?'.'+job.ext:name.match(videoExtensions)?.[0]||''):'';
+ let base=fileTitle(tab.title,'视频');
+ if(ext&&base.toLowerCase().endsWith(ext.toLowerCase()))base=fileTitle(base.slice(0,-ext.length),'视频');
+ return {base,ext};
 }
+function validateFilename(value,ext){
+ let name=typeof value==='string'?value.trim():'';
+ if(ext&&name.toLowerCase().endsWith(ext.toLowerCase()))name=name.slice(0,-ext.length).trim();
+ if(!name||name.length>150||invalidFilename.test(name)||/[. ]$/.test(name)||reservedFilename.test(name))throw Error('请输入有效的文件名（1–150 字符，不含路径或系统保留名称）');
+ return name;
+}
+// 每个标签页仅保留最新的命名任务；先确认文件名，才发送下载请求。
+const nameKey=tabId=>'downloadName:'+tabId;
+async function promptDownloadName(media,tab){
+ const url=cleanVideoURL(media?.url);
+ if(!url||!['image','direct','hls'].includes(media?.kind))throw Error('未识别到可下载的媒体地址');
+ const id=crypto.randomUUID(),kind=media.kind;
+ const ext=kind==='direct'&&/^(?:mp4|webm|mov|m4v|ogv|ogg|flv|avi|mkv)$/i.test(media.ext||'')?media.ext.toLowerCase():'';
+ const job={id,kind,url,...filenameParts({url,kind,ext},tab),page:tab.url,time:Date.now()};
+ const key=nameKey(tab.id);
+ await chrome.storage.session.set({[key]:job});
+ const msg={type:'downloadNamePrompt',id,kind,base:job.base,ext:job.ext};
+ const send=()=>chrome.tabs.sendMessage(tab.id,msg,{frameId:0});
+ try{
+   let result;
+   try{result=await send()}catch{}
+   if(!result?.ok){
+     await chrome.scripting.executeScript({target:{tabId:tab.id,frameIds:[0]},files:['download-name.js']});
+     result=await send();
+   }
+   if(!result?.ok)throw Error('无法打开下载命名窗口，请刷新页面后重试');
+ }catch(e){
+   const stored=await chrome.storage.session.get(key);
+   if(stored[key]?.id===id)await chrome.storage.session.remove(key);
+   throw e;
+ }
+}
+const nameBusy=new Set();
+async function finishDownloadName(msg,sender){
+ const tab=sender.tab;
+ if(!tab?.id||sender.frameId!==0||typeof msg.id!=='string')throw Error('无效的下载任务');
+ const key=nameKey(tab.id);
+ if(nameBusy.has(key))throw Error('正在处理下载，请稍候');
+ nameBusy.add(key);
+ try{
+   const stored=await chrome.storage.session.get(key),job=stored[key];
+   if(!job||job.id!==msg.id||Date.now()-job.time>30*60*1000){
+     if(msg.type==='downloadNameCancel')return {canceled:true};
+     throw Error('下载任务已过期，请重新打开下载菜单');
+   }
+   if(msg.type==='downloadNameCancel'){await chrome.storage.session.remove(key);return {canceled:true}}
+   if(job.page!==tab.url||!enabled(await settings(),tab.url||''))throw Error('网页已变化或停用，请重新下载');
+   const base=validateFilename(msg.name,job.ext);
+   if(job.kind==='hls'){
+     const id=crypto.randomUUID();
+     await chrome.storage.session.set({['videoJob:'+id]:{url:job.url,title:base,time:Date.now(),confirmed:true}});
+     await chrome.tabs.create({url:chrome.runtime.getURL('video-download.html')+'?id='+id,windowId:tab.windowId});
+   }else{
+     await chrome.downloads.download({url:job.url,filename:base+job.ext,saveAs:false,conflictAction:'uniquify'});
+   }
+   const current=await chrome.storage.session.get(key);
+   if(current[key]?.id===job.id)await chrome.storage.session.remove(key);
+   return {started:true};
+ }finally{nameBusy.delete(key)}
+}
+chrome.tabs.onRemoved.addListener(tabId=>chrome.storage.session.remove(nameKey(tabId)).catch(()=>{}));
+async function saveVideo(media,tab){return promptDownloadName(media,tab)}
 async function sendVideo(tabId,frameId,msg,inject=false){
  try{
    const result=await chrome.tabs.sendMessage(tabId,msg,{frameId});
@@ -183,7 +253,7 @@ async function downloadVideoAt(tab,frameId,src,pageWide){
    result=await sendVideo(tab.id,frameId,{action:'videoContext',src,pageWide},true);
    if(!result)throw Error('无法读取播放器，请刷新页面后重试');
    if(result.preferred){
-     await saveVideo(result.preferred,tab);await toast('已提交视频下载');return;
+     await saveVideo(result.preferred,tab);return;
    }
    await sendVideo(tab.id,frameId,{action:'videoPicker',result});
  }catch(e){
