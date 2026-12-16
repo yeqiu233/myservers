@@ -21,11 +21,11 @@
    });
    if(signal.aborted)throw new DOMException('已取消','AbortError');
    release();objectURL=URL.createObjectURL(blob);
-   downloadId=await chrome.downloads.download({url:objectURL,filename:job.title+'.'+plan.extension,conflictAction:'uniquify'});
+   downloadId=await chrome.downloads.download({url:objectURL,filename:job.title+'.'+plan.extension,saveAs:true,conflictAction:'uniquify'});
    message('视频已合并并交给浏览器下载，请等下载完成后再关闭此页。');
    const [item]=await chrome.downloads.search({id:downloadId});
    if(item?.state==='complete'){message('下载完成。');release()}
-  }catch(e){release();message(e.name==='AbortError'?'已取消下载。':e.message+'。可复制播放地址。',e.name!=='AbortError')}
+  }catch(e){release();const canceled=e.name==='AbortError'||/cancel|取消/i.test(e.message||'');message(canceled?'已取消下载或保存。':e.message+'。可复制播放地址。',!canceled)}
   finally{controller=null;$('start').disabled=false;$('cancel').disabled=true;}
  };
  $('cancel').onclick=()=>controller?.abort();

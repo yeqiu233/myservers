@@ -1,5 +1,5 @@
 importScripts('sites.js','update-core.js','update-worker.js');
-const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制图片地址",save:"下载当前图片",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
+const items={open:"在新标签页打开图片",hd:"打开高清原图",copy:"复制图片地址",save:"下载高清原图",layers:"查看遮罩下的图片",product:"复制商品ID",video:"下载视频"};
 let queue=Promise.resolve();
 // Chrome 的右键菜单标题是扩展级别的，提前根据活动标签页的悬停目标更新。
 let revision=0,previewRevision=0,shownProductTitle=null,configuring=false;
@@ -141,9 +141,9 @@ chrome.contextMenus.onClicked.addListener(async(info,tab)=>{
    }
    const url=await send({action,src:info.mediaType==="image"?info.srcUrl:null});
    if(!url||!/^https?:\/\//i.test(url))return;
-   if(action==="save")await chrome.downloads.download({url});
+   if(action==="save")await chrome.downloads.download({url,saveAs:true,conflictAction:"uniquify"});
    else if(action==="open"||action==="hd")await chrome.tabs.create({url,windowId:tab.windowId});
- }catch(e){send({error:"操作失败，请刷新页面后重试，或复制图片地址。"}).catch(()=>{});}
+ }catch(e){if(/cancel|取消/i.test(e?.message||""))return;send({error:"操作失败，请刷新页面后重试，或复制图片地址。"}).catch(()=>{});}
 });
 
 // 视频下载只响应 Chrome 原生菜单、扩展工具栏或用户在视频列表中的点击。
@@ -163,7 +163,7 @@ async function saveVideo(media,tab){
    return;
  }
  const ext=/^(?:mp4|webm|mov|m4v|ogv|ogg|flv|avi|mkv)$/.test(media.ext||'')?media.ext:'';
- const options={url,conflictAction:'uniquify'};
+ const options={url,saveAs:true,conflictAction:'uniquify'};
  if(ext)options.filename=fileTitle(tab.title)+'.'+ext;
  await chrome.downloads.download(options);
 }
@@ -183,10 +183,11 @@ async function downloadVideoAt(tab,frameId,src,pageWide){
    result=await sendVideo(tab.id,frameId,{action:'videoContext',src,pageWide},true);
    if(!result)throw Error('无法读取播放器，请刷新页面后重试');
    if(result.preferred){
-     await saveVideo(result.preferred,tab);await toast('已开始下载视频');return;
+     await saveVideo(result.preferred,tab);await toast('已提交视频下载');return;
    }
    await sendVideo(tab.id,frameId,{action:'videoPicker',result});
  }catch(e){
+   if(/cancel|取消/i.test(e?.message||''))return;
    // 系统可直接提供普通视频 URL 的框架仍可下载；不处理 blob/播放清单/片段。
    const url=cleanVideoURL(src);
    if(!result&&url){

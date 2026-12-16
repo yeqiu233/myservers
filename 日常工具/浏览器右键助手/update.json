@@ -1,9 +1,9 @@
 {
   "schema": 1,
-  "archive": "updates/v1.6.0/ImageRight.zip",
-  "version": "1.6.0",
-  "size": 38959,
-  "sha256": "06239e5d7717a41c93ca1cb7b605ed716cb7d20c89ffa535c7474b9cf9234bb9",
+  "archive": "updates/v1.6.1/ImageRight.zip",
+  "version": "1.6.1",
+  "size": 39781,
+  "sha256": "800491b325ec3199a510afde91898bc6c72696e133620307e4d6f66343a3b0e6",
   "files": [
     {
       "name": "hls-core.js",
@@ -12,13 +12,13 @@
     },
     {
       "name": "image.js",
-      "size": 11850,
-      "sha256": "e985d887fc8a649cec19980d978eeebe6e60c7efab2d6e23c7b52ac0bb3cf112"
+      "size": 13220,
+      "sha256": "05f7611185705668e0449b64905bbbd8e0afc0ffbf7e1601a2d832f00511a32f"
     },
     {
       "name": "manifest.json",
       "size": 573,
-      "sha256": "993d82e299293605462dfa8ab20e19cfa81b7fba49dbbc476a7256dde5251307"
+      "sha256": "9c4e482c497a7d8fe66004c7d8dbd32c80b5664a98d11cf0701ab71088bd991a"
     },
     {
       "name": "popup.html",
@@ -67,18 +67,18 @@
     },
     {
       "name": "video-download.js",
-      "size": 2807,
-      "sha256": "f04ca7323aa6be38db5fc2cc6e14c170899b9056f327ef2478f94d8126958378"
+      "size": 2878,
+      "sha256": "a59aca0f711174d91b3fc80f12922065f02a106135c44ca58ef4ad273082f782"
     },
     {
       "name": "video.js",
-      "size": 13082,
-      "sha256": "f7da44647b151e617e478c1eb585cb724c0376a7ca77548ac2c5acab0e5af0ef"
+      "size": 13124,
+      "sha256": "48dd0e21fd0fef0501eca56c8f5d20f7081128a080f433f18b77b93d2266c4e2"
     },
     {
       "name": "worker.js",
-      "size": 10941,
-      "sha256": "22aae8c9cf9491697a9176c63e09c2d3e290d2f88aac287b13d22a2acaf7ec03"
+      "size": 11091,
+      "sha256": "edc26fb24a641465468ad868ae8b752b2a53474a605883b180beee6beb2a8f1c"
     }
   ]
 }

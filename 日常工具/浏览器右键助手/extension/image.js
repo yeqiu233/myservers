@@ -1,11 +1,31 @@
 (()=>{
+// 优先取得网站实际提供的大图，对于已知 CDN 的缩放 URL 恢复原图路径。
 function original(src){
- const u=new URL(src);
- if(!/(^|\.)(alicdn\.com|taobaocdn\.com)$/i.test(u.hostname))return src;
- const path=u.pathname.replace(/(\.(?:jpe?g|png|webp|gif|avif))(?:(?:_(?:\d{1,5}x\d{0,5}|x\d{1,5})(?:xz|xc|c|z)?(?:q\d{1,3})?(?:s\d{1,3})?|_q\d{1,3})\.(?:jpe?g|png|webp|avif)|_\.(?:webp|avif))+$/i,'$1');
- if(path===u.pathname)return src;
- u.pathname=path;
- return u.href;
+ const u=new URL(src),host=u.hostname;
+ const ali=/(^|\.)(alicdn\.com|taobaocdn\.com|aliyuncs\.com)$/i.test(host);
+ const jd=/(^|\.)360buyimg\.com$/i.test(host);
+ if(!ali&&!jd)return src;
+ // 不改写签名或临时授权地址，避免签名失效；此时使用页面提供的大图地址。
+ const signed=[...u.searchParams.keys()].some(k=>/^(?:signature|sign|ossaccesskeyid|expires|auth_key|token|x-amz-[\w-]+|x-oss-(?!process$)[\w-]+)$/i.test(k));
+ if(signed)return src;
+ let changed=false;
+ if(ali){
+   const path=u.pathname.replace(/(\.(?:jpe?g|png|webp|gif|avif))(?:(?:_(?:\d{1,5}x\d{0,5}|x\d{1,5})(?:xz|xc|c|z)?(?:q\d{1,3})?(?:s\d{1,3})?|_+q\d{1,3})\.(?:jpe?g|png|webp|avif)|_\.(?:webp|avif))+$/i,'$1');
+   if(path!==u.pathname){u.pathname=path;changed=true}
+   // 仅移除纯缩放、质量、格式处理；保留含裁剪、水印等其他处理方式的请求。
+   const process=u.searchParams.get('x-oss-process');
+   if(process&&/^image(?:\/(?:resize|quality|format)(?:,[^/]*)?)+$/i.test(process)){
+     u.searchParams.delete('x-oss-process');changed=true;
+   }
+ }else if(jd){
+   // 京东常见 JFS 尺寸路径：优先站点提供的最大图，而非列表缩略图。
+   const path=u.pathname.replace(/^\/n[012347]\/(?:s(\d{1,5})x(\d{1,5})_)?(jfs\/)/i,(match,w,h,jfs)=>Math.max(Number(w)||0,Number(h)||0)>800?match:'/n0/'+jfs);
+   if(path!==u.pathname){u.pathname=path;changed=true}
+ }
+ return changed?u.href:src;
+}
+function bestOriginal(url,large){
+ return original(large&&large!==url?large:url);
 }
 let hits=[],active=true;
 let lastProductContext={link:'',id:'',page:''};
@@ -30,8 +50,10 @@ function collect(x,y){
  for(const el of document.elementsFromPoint(x,y)){
    if(el instanceof HTMLImageElement){
      const src=el.currentSrc||el.src;
-     const sets=(el.srcset||"").split(",").map(s=>s.trim().match(/^(\S+)\s+([\d.]+)[wx]$/)).filter(Boolean).sort((a,b)=>b[2]-a[2]);
-     const big=el.dataset.zoomImage||el.dataset.largeImage||el.dataset.big||el.dataset.original||sets[0]?.[1]||el.dataset.src;
+     const data=el.dataset||{};
+     const sets=(el.srcset||data.srcset||data.lazySrcset||"").split(",").map(s=>s.trim().match(/^(\S+)\s+([\d.]+)[wx]$/)).filter(Boolean).sort((a,b)=>Number(b[2])-Number(a[2]));
+     const big=[data.zoomImage,data.largeImage,data.big,data.original,data.originalSrc,data.fullSrc,data.hiResSrc,data.origin,sets[0]?.[1],(!absolute(src)||el.naturalWidth<=50)?data.src:null].find(v=>absolute(v));
+
      add(src||big,big);
      if(!absolute(src))add(big);
    }
@@ -210,8 +232,8 @@ function handle(action,src,error){
    }
    return null;
  }
- if(action!=="hd")return url;
- return original(large)!==large ? original(large) : original(url)!==url ? original(url) : large;
+ if(action==="hd"||action==="save")return bestOriginal(url,large);
+ return url;
 }
 window.addEventListener("pointerdown",e=>{if(active&&e.button===2)hits=collect(e.clientX,e.clientY)},true);
 window.addEventListener("contextmenu",e=>{

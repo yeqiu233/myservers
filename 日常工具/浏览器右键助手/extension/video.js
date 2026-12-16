@@ -164,7 +164,7 @@
     button.onclick=async()=>{
      button.disabled=true;
      try{const r=await chrome.runtime.sendMessage({type:'videoSave',media:m});if(!r?.ok)throw Error(r?.error||'下载失败');if(m.kind==='direct')toast('已开始下载视频');}
-     catch(e){toast(e.message+'，可复制地址后重试。',true)}finally{button.disabled=false}
+     catch(e){if(!/cancel|取消/i.test(e?.message||''))toast(e.message+'，可复制地址后重试。',true)}finally{button.disabled=false}
     };
     row.append(button);
    }
